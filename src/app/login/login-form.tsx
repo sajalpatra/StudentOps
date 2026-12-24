@@ -1,0 +1,81 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { submitAuth } from "./submit-auth";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Checkbox, Input } from "@/components/ui/field";
+import type { FieldErrors } from "@/lib/api";
+
+export default function LoginForm() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setFieldErrors({});
+    setLoading(true);
+
+    const result = await submitAuth("/api/auth/login", { email, password });
+
+    if (!result.ok) {
+      setError(result.message);
+      setFieldErrors(result.fieldErrors);
+      setLoading(false);
+      return;
+    }
+
+    // Stays "loading" while the next page opens. "/" picks the right workspace.
+    router.replace("/");
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <Input
+        label="Email address"
+        name="email"
+        type="email"
+        autoComplete="email"
+        required
+        maxLength={254}
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        placeholder="you@example.com"
+        error={fieldErrors.email?.[0]}
+      />
+
+      {/* No maxLength: the browser would silently cut a pasted password. */}
+      <Input
+        label="Password"
+        name="password"
+        type={showPassword ? "text" : "password"}
+        autoComplete="current-password"
+        required
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        placeholder="Enter your password"
+        error={fieldErrors.password?.[0]}
+      />
+
+      <Checkbox
+        label="Show password"
+        checked={showPassword}
+        onChange={(event) => setShowPassword(event.target.checked)}
+      />
+
+      {error && <Alert tone="error">{error}</Alert>}
+
+      <Button type="submit" loading={loading} className="w-full">
+        {loading ? "Signing in..." : "Sign in"}
+      </Button>
+    </form>
+  );
+}

@@ -1,0 +1,22 @@
+node_modules
+.next
+out
+build
+coverage
+.git
+
+# Secrets must never be copied into an image.
+**/.env*
+**/*.pem
+
+# Not needed to build or run the app.
+.agents
+.claude
+.windsurf
+docs
+tests
+Dockerfile
+docker-compose.yml
+**/*.log
+*.tsbuildinfo
+next-env.d.ts

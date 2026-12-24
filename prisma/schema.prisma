@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
- 
 }
 
 enum UserRole {
@@ -26,14 +25,22 @@ enum TaskStatus {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  password  String
-  name      String
-  role      UserRole @default(STUDENT)
+  id       String   @id @default(cuid())
+  email    String   @unique
+  password String
+  name     String
+  role     UserRole @default(STUDENT)
+  // Deactivate instead of delete, so academic records are kept.
+  isActive Boolean  @default(true)
 
-  student   Student?
-  teacher   Teacher?
+  student Student?
+  teacher Teacher?
+
+  createdSessions   AttendanceSession[]
+  attendanceChanges AttendanceAudit[]
+  assignments       Assignment[]
+  notices           Notice[]
+  placements        Placement[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -42,21 +49,22 @@ model User {
 }
 
 model Student {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  rollNumber  String   @unique
-  department  String
-  batch       String
-  semester    Int
+  id         String @id @default(cuid())
+  userId     String @unique
+  rollNumber String @unique
+  department String
+  batch      String
+  semester   Int
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   enrollments Enrollment[]
   attendance  AttendanceRecord[]
   tasks       Task[]
+  submissions AssignmentSubmission[]
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([department])
   @@index([batch])
@@ -64,42 +72,43 @@ model Student {
 }
 
 model Teacher {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  employeeId  String   @unique
-  department  String
+  id         String @id @default(cuid())
+  userId     String @unique
+  employeeId String @unique
+  department String
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  subjects    Subject[]
+  subjects Subject[]
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Subject {
-  id          String   @id @default(cuid())
-  code        String   @unique
-  name        String
-  credits     Int
-  teacherId   String?
+  id        String  @id @default(cuid())
+  code      String  @unique
+  name      String
+  credits   Int
+  teacherId String?
 
-  teacher     Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  teacher Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
 
   enrollments Enrollment[]
   sessions    AttendanceSession[]
+  assignments Assignment[]
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Enrollment {
-  id         String @id @default(cuid())
-  studentId  String
-  subjectId  String
+  id        String @id @default(cuid())
+  studentId String
+  subjectId String
 
-  student    Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  subject    Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   enrolledAt DateTime @default(now())
 
@@ -109,31 +118,41 @@ model Enrollment {
 }
 
 model AttendanceSession {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   subjectId   String
+  // The calendar day, stored as midnight UTC.
   sessionDate DateTime
+  period      Int       @default(1)
   startTime   DateTime?
   endTime     DateTime?
+  // Increases on every save; used to reject a save based on stale data.
+  version     Int       @default(0)
+  createdById String?
 
-  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  records     AttendanceRecord[]
+  subject   Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdBy User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  records   AttendanceRecord[]
 
-  createdAt   DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
+  @@unique([subjectId, sessionDate, period])
   @@index([subjectId])
   @@index([sessionDate])
 }
 
 model AttendanceRecord {
-  id         String           @id @default(cuid())
-  sessionId  String
-  studentId  String
-  status     AttendanceStatus
+  id        String           @id @default(cuid())
+  sessionId String
+  studentId String
+  status    AttendanceStatus
 
-  session    AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  student    Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  changes AttendanceAudit[]
 
-  createdAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@unique([sessionId, studentId])
   @@index([studentId])
@@ -147,11 +166,115 @@ model Task {
   dueDate     DateTime?
   status      TaskStatus @default(TODO)
 
-  student     Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([studentId])
   @@index([dueDate])
+}
+
+model AttendanceAudit {
+  id          String            @id @default(cuid())
+  recordId    String
+  changedById String?
+  oldStatus   AttendanceStatus?
+  newStatus   AttendanceStatus
+
+  record    AttendanceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  changedBy User?            @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  changedAt DateTime @default(now())
+
+  @@index([recordId])
+}
+
+model Department {
+  id   String @id @default(cuid())
+  code String @unique
+  name String
+
+  createdAt DateTime @default(now())
+}
+
+model Batch {
+  id   String @id @default(cuid())
+  name String @unique
+
+  createdAt DateTime @default(now())
+}
+
+model Assignment {
+  id          String   @id @default(cuid())
+  subjectId   String
+  title       String
+  description String?
+  dueDate     DateTime
+  createdById String?
+
+  subject     Subject                @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdBy   User?                  @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  submissions AssignmentSubmission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([subjectId])
+  @@index([dueDate])
+}
+
+// A student's progress on an assignment. No row means TODO.
+model AssignmentSubmission {
+  id           String     @id @default(cuid())
+  assignmentId String
+  studentId    String
+  status       TaskStatus @default(TODO)
+  completedAt  DateTime?
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
+}
+
+model Notice {
+  id             String  @id @default(cuid())
+  title          String
+  body           String
+  // Null means the whole college.
+  departmentCode String?
+  authorId       String?
+
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([departmentCode])
+  @@index([createdAt])
+}
+
+model Placement {
+  id              String   @id @default(cuid())
+  company         String
+  role            String
+  description     String
+  eligibility     String?
+  minSemester     Int?
+  // Empty means every department.
+  departmentCodes String[]
+  deadline        DateTime
+  applyUrl        String?
+  createdById     String?
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([deadline])
 }

@@ -1,0 +1,51 @@
+# docker compose up --build
+# Values such as ${AUTH_SECRET} are read from .env (see .env.example).
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: studentops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: studentops
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "studentops", "-d", "studentops"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Runs once: applies the migrations, then exits.
+  migrate:
+    build:
+      context: .
+      target: migrator
+    environment:
+      DATABASE_URL: postgresql://studentops:${POSTGRES_PASSWORD}@db:5432/studentops
+      # Only used by "npm run create-admin".
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://studentops:${POSTGRES_PASSWORD}@db:5432/studentops
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env}
+    # This computer only. Put an HTTPS proxy in front before opening it to others.
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:

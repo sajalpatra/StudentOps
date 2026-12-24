@@ -1,36 +1,221 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StudentOps
 
-## Getting Started
+A college workspace for students, teachers and admins: attendance, assignments,
+notices and placements in one web app.
 
-First, run the development server:
+Built with Next.js 16 (App Router), React 19, Tailwind CSS 4, Prisma 7, PostgreSQL,
+Zod and a signed login cookie.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Features by role
+
+| Role | What they can do |
+|---|---|
+| **Student** | Create an account; see attendance overall, by subject and class by class, with how many classes are needed to reach 75%; track progress on assignments; keep personal tasks; read notices; see placements for their department; change their name and password |
+| **Teacher** | See their own subjects and enrolled students; take and correct attendance, with a history of every change; set assignments and see who has finished; post notices to their department; change their password |
+| **Admin** | See college statistics; edit, deactivate and reset the password of students; add and manage teachers; manage subjects and enrollments, departments and batches, notices and placements; change their password |
+
+## Setup on Windows
+
+You need [Node.js](https://nodejs.org) 22.12 or newer and
+[PostgreSQL](https://www.postgresql.org/download/windows/). Create an empty database
+called `studentops` (pgAdmin, which comes with PostgreSQL, can do this).
+
+Run these in PowerShell, inside the project folder.
+
+1. Install the packages.
+
+   ```powershell
+   npm install
+   ```
+
+2. Create your settings file. Skip the copy if you already have a `.env`, because it
+   would be overwritten.
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Fill in `.env`. Never commit it.
+
+   | Variable | What it is |
+   |---|---|
+   | `DATABASE_URL` | `postgresql://USER:PASSWORD@localhost:5432/studentops` |
+   | `AUTH_SECRET` | A random text of at least 32 characters that signs the login cookie |
+   | `SEED_PASSWORD` | Demo data only: the password of every demo account (8 characters or more) |
+
+   To make a secret:
+
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+   ```
+
+3. Create the tables and the Prisma client.
+
+   ```powershell
+   npx prisma migrate deploy
+   npx prisma generate
+   ```
+
+   The migrations also add a starting list of departments and the `2023-2027` batch.
+
+4. Create the first accounts: either [demo data](#demo-data), or one real admin. For a
+   real admin, set `ADMIN_EMAIL`, `ADMIN_PASSWORD` and optionally `ADMIN_NAME` in
+   `.env`, run the command below, then empty those values again.
+
+   ```powershell
+   npm run create-admin
+   ```
+
+5. Start the app and open <http://localhost:3000>.
+
+   ```powershell
+   npm run dev
+   ```
+
+## Demo data
+
+```powershell
+npm run db:seed
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+It only runs against a database on `localhost`, and only adds what is missing. It
+creates:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `admin@example.test`
+- `teacher.anita@example.test` and `teacher.rahul@example.test`
+- six students, for example `student.aarav@example.test`
+- four subjects with four weeks of attendance, plus tasks, assignments, notices and
+  placements
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Every demo account uses your `SEED_PASSWORD`. The script prints all the emails.
 
-## Learn More
+## First use
 
-To learn more about Next.js, take a look at the following resources:
+1. Sign in as the admin.
+2. Under **Academics**, check the departments and batches.
+3. Add **Teachers**, then **Subjects**, and give each subject a teacher.
+4. Students create their own accounts at `/register`.
+5. Open a subject to enroll students in it.
+6. The teacher can now take attendance and set assignments.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+An admin can reset the password of a student or teacher from their list. There is no
+email recovery. Changing or resetting a password signs that user out everywhere else.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Commands
 
-## Deploy on Vercel
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm test` | Automated tests (no database needed) |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | Type check |
+| `npm run build` | Production build |
+| `npm start` | Runs that build. Next.js warns that the build is "standalone"; that output is for Docker |
+| `npm run db:seed` | Demo data |
+| `npm run create-admin` | Creates one admin account |
+| `node scripts/test-db.cjs` | Checks that the database can be reached |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The build copies your `.env` into `.next/standalone`, so do not copy that folder to
+another computer.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Run with Docker
+
+This starts PostgreSQL, applies the migrations and starts the app. In `.env`, set
+`AUTH_SECRET` and `POSTGRES_PASSWORD` (letters and digits).
+
+```powershell
+docker compose up --build
+```
+
+To create the first admin, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`, then in a
+second window:
+
+```powershell
+docker compose run --rm migrate npm run create-admin
+```
+
+- Open <http://localhost:3000> in Chrome, Edge or Firefox. The login cookie is marked
+  `Secure` in production, so on any other address it needs HTTPS.
+- The app listens on this computer only. To put it online, add an HTTPS reverse proxy
+  that keeps the `Host` header and sets `x-forwarded-for`.
+- The data stays in the `db-data` volume. PostgreSQL reads `POSTGRES_PASSWORD` only
+  when that volume is first created.
+- The demo data script does not run here, by design.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser] --> P[Page: requirePageRole]
+  P --> C[Client component]
+  C --> R[API route: origin check]
+  R --> A[authorize]
+  A --> V[Zod validation]
+  V --> O[Ownership in the query]
+  O --> D[(PostgreSQL via Prisma)]
+```
+
+| Folder | Contents |
+|---|---|
+| `src/app/student`, `teacher`, `admin` | Pages of each role |
+| `src/app/api` | Route handlers, grouped by role |
+| `src/components` | Screens and shared UI pieces |
+| `src/lib` | Sign-in, guards, attendance maths, dates, rate limits, visibility rules |
+| `prisma` | Database schema and migrations |
+| `scripts` | Seed, first admin, connection check |
+| `tests` | `node:test` tests with an in-memory stand-in for Prisma |
+
+A few rules the code relies on:
+
+- Only `PRESENT` counts towards attendance. `LATE` does not.
+- A class is unique by subject, date and period. Each save raises its version, and a
+  save made from an older version is rejected instead of overwriting newer marks.
+- Calendar days are stored as midnight UTC. "Today" means today in India.
+
+[docs/CONVENTIONS.md](docs/CONVENTIONS.md) explains how to add a page or an API, and
+[docs/FLOW.md](docs/FLOW.md) records the development steps.
+
+## Security decisions
+
+- Every private page and API route checks the signed-in user on the server.
+- To decide who owns what, the role and the student or teacher id come from the
+  database, never from the browser. Another person's record is simply "not found".
+- The session is a 7-day signed token in an `HttpOnly`, `SameSite=Lax` cookie. It
+  stops working when the password changes or the account is deactivated.
+- Passwords are hashed with bcrypt and never returned. Longer than 72 bytes is refused,
+  because bcrypt would silently cut them.
+- Writes from another website are refused by checking the `Origin` header.
+- Sign-in allows 5 tries per email and 30 per IP address in 15 minutes.
+- Public registration can only create students.
+- Users are deactivated, not deleted, and a subject with attendance or assignments
+  cannot be deleted.
+- Unexpected errors are logged on the server; the browser gets a general message.
+
+## Known limitations
+
+**Accounts**
+
+- Anyone can register as a student. Email addresses and roll numbers are not verified.
+- A temporary password does not have to be changed at the next sign-in.
+- Nobody can reset an admin's password. Create a second admin as a backup.
+- Signing out removes the cookie from that browser, but a token copied earlier stays
+  valid until it expires or the password changes.
+
+**Rate limits**
+
+- They are kept in memory: they reset on restart and are not shared between servers.
+- IP limits trust `x-forwarded-for`, which a visitor can fake without a proxy.
+- Someone who knows an email address can block its sign-in for 15 minutes.
+
+**Testing**
+
+- The tests use a stand-in for the database, so they do not check SQL, row locks or
+  real simultaneous requests.
+- There are no browser tests.
+- The Docker files have not been run yet.
+
+**Other**
+
+- A teacher's history lists the last 30 classes (older ones can still be opened by date
+  and period), and notice lists show the newest 100.
+- There is no Content-Security-Policy header and no health-check endpoint.
