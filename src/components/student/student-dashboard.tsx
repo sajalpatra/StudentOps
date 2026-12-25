@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { Stagger } from "@/components/ui/motion";
 import { StatCard } from "@/components/ui/stat-card";
 import { ErrorState, Spinner } from "@/components/ui/states";
 import { ATTENDANCE_TARGET } from "@/lib/attendance";
@@ -32,7 +33,7 @@ export default function StudentDashboard() {
         description={`${student.department} · Batch ${student.batch} · Semester ${student.semester} · Roll ${student.rollNumber}`}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Overall attendance"
           value={overall.total === 0 ? "-" : `${overall.percentage}%`}
@@ -41,31 +42,23 @@ export default function StudentDashboard() {
               ? "No classes recorded yet"
               : `${overall.present} of ${overall.total} present · target ${ATTENDANCE_TARGET}%`
           }
-          icon="◷"
-          tone={overall.classesNeeded > 0 ? "red" : "indigo"}
         />
         <StatCard
           label="Subjects"
           value={enrolled.length}
           hint="Enrolled this semester"
-          icon="▤"
-          tone="sky"
         />
         <StatCard
           label="Pending assignments"
           value={data.pendingAssignmentCount}
           hint="Not yet completed"
-          icon="✎"
-          tone="amber"
         />
         <StatCard
           label="Pending tasks"
           value={data.pendingTaskCount}
           hint="From your own list"
-          icon="✓"
-          tone="green"
         />
-      </div>
+      </Stagger>
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <AttendanceOverview

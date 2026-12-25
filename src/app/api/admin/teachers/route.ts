@@ -18,6 +18,7 @@ export const GET = route(async () => {
   if (denied) return denied;
 
   const teachers = await prisma.teacher.findMany({
+    where: { user: { pendingApproval: false } },
     select: {
       id: true,
       employeeId: true,

@@ -10,9 +10,10 @@ Zod and a signed login cookie.
 
 | Role | What they can do |
 |---|---|
-| **Student** | Create an account; see attendance overall, by subject and class by class, with how many classes are needed to reach 75%; track progress on assignments; keep personal tasks; read notices; see placements for their department; change their name and password |
-| **Teacher** | See their own subjects and enrolled students; take and correct attendance, with a history of every change; set assignments and see who has finished; post notices to their department; change their password |
-| **Admin** | See college statistics; edit, deactivate and reset the password of students; add and manage teachers; manage subjects and enrollments, departments and batches, notices and placements; change their password |
+| **Student** | Create an account; see attendance overall, by subject and class by class, with how many classes are needed to reach 75%; turn in assignments as text or a file, and see the grade and feedback; keep personal tasks; read notices; see placements for their department and track their own progress on each; register for placement drives and see the outcome; switch email alerts on or off; use light or dark mode; change their name and password |
+| **Teacher** | See their own subjects and enrolled students; take and correct attendance, with a history of every change; set assignments, download submitted work, grade it or send it back; post notices to their department; change their password |
+| **Admin** | See college statistics; edit, deactivate and reset the password of students; add and manage teachers; manage subjects and enrollments, departments and batches, notices and placements; preview and send email alerts; approve teacher and placement officer accounts; change their password |
+| **Placement officer** | Post and edit placement drives; see the students who registered and mark them shortlisted, selected or not selected; change their password |
 
 ## Setup on Windows
 
@@ -93,13 +94,41 @@ Every demo account uses your `SEED_PASSWORD`. The script prints all the emails.
 
 1. Sign in as the admin.
 2. Under **Academics**, check the departments and batches.
-3. Add **Teachers**, then **Subjects**, and give each subject a teacher.
+3. Add **Teachers**, or let them register at `/register` and approve them under
+   **Approvals**. Then add **Subjects** and give each one a teacher.
 4. Students create their own accounts at `/register`.
 5. Open a subject to enroll students in it.
 6. The teacher can now take attendance and set assignments.
+7. A placement officer registers at `/register`; approve them under **Approvals**.
+   Students then register for the drives the officer posts.
+
+Admin accounts cannot be registered: create them with `npm run create-admin`.
 
 An admin can reset the password of a student or teacher from their list. There is no
 email recovery. Changing or resetting a password signs that user out everywhere else.
+
+## Email alerts
+
+Students are warned about attendance below 75% and about assignments and placements
+due within 3 days, at most once a day. Admins see a preview under **Email alerts**.
+
+To send real email, create a free account at [brevo.com](https://www.brevo.com),
+verify a sender address, make an API key, and set `BREVO_API_KEY` and `EMAIL_FROM`
+in `.env`. Addresses ending in `.test`, such as the demo accounts, are never emailed.
+
+To send every day without clicking, set `CRON_SECRET` and have a scheduler call
+`POST /api/cron/alerts` with the header `Authorization: Bearer <CRON_SECRET>`.
+
+## Sign in with Google
+
+In [Google Cloud console](https://console.cloud.google.com) create a **Web application**
+OAuth client with the redirect address `http://localhost:3000/api/auth/google/callback`
+(use your own port or domain), and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
+in `.env`. On a real server also set `APP_URL`.
+
+The first time, the person enters their StudentOps password once to connect Google.
+The Google email must be the same as the StudentOps email. A matching email alone is
+not trusted, because registration does not verify addresses.
 
 ## Commands
 
@@ -195,7 +224,9 @@ A few rules the code relies on:
 
 **Accounts**
 
-- Anyone can register as a student. Email addresses and roll numbers are not verified.
+- Anyone can register as a student, or ask for a teacher or placement account.
+  Email addresses, roll numbers and employee IDs are not verified, so approve a
+  request only when you know who sent it.
 - A temporary password does not have to be changed at the next sign-in.
 - Nobody can reset an admin's password. Create a second admin as a backup.
 - Signing out removes the cookie from that browser, but a token copied earlier stays
@@ -206,6 +237,22 @@ A few rules the code relies on:
 - They are kept in memory: they reset on restart and are not shared between servers.
 - IP limits trust `x-forwarded-for`, which a visitor can fake without a proxy.
 - Someone who knows an email address can block its sign-in for 15 minutes.
+
+**Email alerts**
+
+- Nothing is sent on a schedule until a scheduler is set up.
+- Sending is one email after another, which suits a small college only.
+
+**Live updates**
+
+- Open screens refresh by themselves when anything is saved. This works with a
+  single server; running several copies would need a shared channel.
+- Changes made straight in the database appear after a page refresh.
+
+**Submitted files**
+
+- Files (up to 5 MB each) are stored in the database, which grows with every upload.
+- They are not scanned for viruses. They are only ever downloaded, never opened by the site.
 
 **Testing**
 

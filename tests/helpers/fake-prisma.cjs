@@ -18,6 +18,7 @@ const RELATIONS = {
     enrollments: ["enrollment", "id", "studentId", true],
     attendance: ["attendanceRecord", "id", "studentId", true],
     submissions: ["assignmentSubmission", "id", "studentId", true],
+    applications: ["placementApplication", "id", "studentId", true],
   },
   teacher: {
     user: ["user", "userId", "id", false],
@@ -51,14 +52,23 @@ const RELATIONS = {
   },
   notice: { author: ["user", "authorId", "id", false] },
   task: {},
-  assignmentSubmission: {},
-  placement: {},
+  assignmentSubmission: {
+    assignment: ["assignment", "assignmentId", "id", false],
+    student: ["student", "studentId", "id", false],
+  },
+  placement: {
+    applications: ["placementApplication", "id", "placementId", true],
+  },
+  placementApplication: {
+    student: ["student", "studentId", "id", false],
+  },
+  emailLog: {},
   department: {},
   batch: {},
 };
 
 const UNIQUE = {
-  user: [["email"]],
+  user: [["email"], ["googleId"]],
   student: [["userId"], ["rollNumber"]],
   teacher: [["userId"], ["employeeId"]],
   subject: [["code"]],
@@ -68,10 +78,19 @@ const UNIQUE = {
   assignmentSubmission: [["assignmentId", "studentId"]],
   department: [["code"]],
   batch: [["name"]],
+  placementApplication: [["studentId", "placementId"]],
+  emailLog: [["userId", "sentOn"]],
 };
 
 const DEFAULTS = {
-  user: { role: "STUDENT", isActive: true },
+  user: {
+    role: "STUDENT",
+    isActive: true,
+    pendingApproval: false,
+    emailAlerts: true,
+    googleId: null,
+  },
+  placementApplication: { registeredAt: null, result: null },
   attendanceSession: { period: 1, version: 0, createdById: null },
   task: { status: "TODO", description: null, dueDate: null },
 };
@@ -208,7 +227,9 @@ function assertUnique(model, row) {
   for (const columns of UNIQUE[model] ?? []) {
     const clash = tables[model].some(
       (other) =>
-        other.id !== row.id && columns.every((c) => same(other[c], row[c])),
+        other.id !== row.id &&
+        // As in SQL, empty values never clash.
+        columns.every((c) => row[c] != null && same(other[c], row[c])),
     );
     if (clash) throw prismaError("P2002");
   }

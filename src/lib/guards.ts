@@ -11,6 +11,7 @@ export type Role = SessionUser["role"];
 const HOME_PATHS: Record<Role, string> = {
   STUDENT: "/student",
   TEACHER: "/teacher",
+  PLACEMENT: "/placement",
   ADMIN: "/admin",
 };
 

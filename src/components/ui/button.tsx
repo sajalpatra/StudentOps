@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 
 const VARIANTS = {
-  primary: "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700",
+  primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700",
   secondary:
     "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
   danger: "bg-rose-600 text-white shadow-sm hover:bg-rose-700",
@@ -22,7 +22,7 @@ export function buttonClasses(
   size: Size = "md",
   className = "",
 ) {
-  return `inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${SIZES[size]} ${className}`;
+  return `inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${SIZES[size]} ${className}`;
 }
 
 type ButtonProps = ComponentProps<"button"> & {

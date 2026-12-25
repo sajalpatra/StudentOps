@@ -1,4 +1,6 @@
-// Public sign-up. It only ever creates STUDENT accounts.
+// Public sign-up. A student can sign in at once. Teachers and placement
+// officers wait for an admin, because they can see students' records.
+// Admin accounts cannot be created here.
 
 import type { Prisma } from "@prisma/client";
 import { hash } from "bcryptjs";
@@ -10,6 +12,11 @@ import {
   newPasswordSchema,
   tooManyRequests,
 } from "../shared";
+import { assertDepartment } from "@/app/api/admin/_lib";
+import {
+  assertTeacherUnique,
+  teacherFields,
+} from "@/app/api/admin/teachers/_schema";
 import { holdBatch, holdDepartment } from "@/lib/academics";
 import { ApiError, parseBody, route, type FieldErrors } from "@/lib/api";
 import { createSessionToken, setSessionCookie } from "@/lib/auth";
@@ -19,7 +26,7 @@ import { clientIp, hitRateLimit } from "@/lib/rate-limit";
 // High on purpose: a whole class registering together may share one IP address.
 const IP_LIMIT = { limit: 200, windowMs: 60 * 60 * 1000 };
 
-const registerSchema = z.object({
+const accountFields = {
   name: z
     .string()
     .trim()
@@ -27,6 +34,11 @@ const registerSchema = z.object({
     .max(80, "Name is too long."),
   email: emailSchema,
   password: newPasswordSchema,
+};
+
+const studentSchema = z.object({
+  role: z.literal("STUDENT"),
+  ...accountFields,
   rollNumber: z
     .string()
     .trim()
@@ -42,7 +54,33 @@ const registerSchema = z.object({
     .max(12, "Choose your semester."),
 });
 
-type RegisterData = z.output<typeof registerSchema>;
+const teacherSchema = z.object({
+  role: z.literal("TEACHER"),
+  ...accountFields,
+  employeeId: teacherFields.employeeId,
+  department: teacherFields.department,
+});
+
+const officerSchema = z.object({
+  role: z.literal("PLACEMENT"),
+  ...accountFields,
+});
+
+const registerSchema = z.preprocess(
+  // Without a role it is a student.
+  (body) =>
+    body && typeof body === "object" && !("role" in body)
+      ? { ...body, role: "STUDENT" }
+      : body,
+  z.discriminatedUnion("role", [studentSchema, teacherSchema, officerSchema]),
+);
+
+// Fewer than students: each one lands in the admin's approval list.
+const STAFF_IP_LIMIT = { limit: 20, windowMs: 60 * 60 * 1000 };
+
+type RegisterData = z.output<typeof studentSchema>;
+type StaffData =
+  z.output<typeof teacherSchema> | z.output<typeof officerSchema>;
 
 function rejectIfAny(status: number, message: string, errors: FieldErrors) {
   if (Object.keys(errors).length > 0) {
@@ -88,8 +126,63 @@ async function checkNotTaken({ email, rollNumber }: RegisterData) {
   rejectIfAny(409, "An account with these details already exists.", errors);
 }
 
+/** Saves an account that stays inactive until an admin approves it. */
+async function requestStaffAccount(data: StaffData) {
+  if (data.role === "TEACHER") {
+    await assertTeacherUnique(data);
+  } else if (
+    await prisma.user.findUnique({
+      where: { email: data.email },
+      select: { id: true },
+    })
+  ) {
+    throw new ApiError(409, "An account with these details already exists.", {
+      email: ["This email is already registered."],
+    });
+  }
+
+  const password = await hash(data.password, BCRYPT_ROUNDS);
+
+  await prisma.$transaction(async (tx) => {
+    if (data.role === "TEACHER") await assertDepartment(tx, data.department);
+
+    await tx.user.create({
+      data: {
+        name: data.name,
+        email: data.email,
+        password,
+        role: data.role,
+        isActive: false,
+        pendingApproval: true,
+        teacher:
+          data.role === "TEACHER"
+            ? {
+                create: {
+                  employeeId: data.employeeId,
+                  department: data.department,
+                },
+              }
+            : undefined,
+      },
+      select: { id: true },
+    });
+  });
+}
+
 export const POST = route(async (request) => {
   const data = await parseBody(request, registerSchema);
+
+  if (data.role !== "STUDENT") {
+    const wait = hitRateLimit(
+      `register-staff:ip:${clientIp(request)}`,
+      STAFF_IP_LIMIT,
+    );
+    if (wait) return tooManyRequests(wait);
+
+    await requestStaffAccount(data);
+    // No session: they cannot sign in yet.
+    return NextResponse.json({ pending: true }, { status: 201 });
+  }
 
   const retryAfter = hitRateLimit(`register:ip:${clientIp(request)}`, IP_LIMIT);
   if (retryAfter) return tooManyRequests(retryAfter);

@@ -24,7 +24,7 @@ export default function SubjectList({
             >
               <span
                 aria-hidden="true"
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white ${subjectColors[index % subjectColors.length]}`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold text-white ${subjectColors[index % subjectColors.length]}`}
               >
                 {String(index + 1).padStart(2, "0")}
               </span>

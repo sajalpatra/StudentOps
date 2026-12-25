@@ -10,6 +10,15 @@ enum UserRole {
   STUDENT
   TEACHER
   ADMIN
+  // The college's placement officer.
+  PLACEMENT
+}
+
+// What the placement officer decided for a student who registered for a drive.
+enum DriveResult {
+  SHORTLISTED
+  SELECTED
+  REJECTED
 }
 
 enum AttendanceStatus {
@@ -24,14 +33,28 @@ enum TaskStatus {
   COMPLETED
 }
 
+// Where a student is with one placement. They report it themselves.
+enum ApplicationStatus {
+  INTERESTED
+  APPLIED
+  INTERVIEW
+  OFFER
+  REJECTED
+}
+
 model User {
-  id       String   @id @default(cuid())
-  email    String   @unique
-  password String
-  name     String
-  role     UserRole @default(STUDENT)
+  id              String   @id @default(cuid())
+  email           String   @unique
+  password        String
+  name            String
+  role            UserRole @default(STUDENT)
   // Deactivate instead of delete, so academic records are kept.
-  isActive Boolean  @default(true)
+  isActive        Boolean  @default(true)
+  // A self-registered teacher or officer, inactive until an admin approves.
+  pendingApproval Boolean  @default(false)
+  emailAlerts     Boolean  @default(true)
+  // Google's permanent id for this person, once they have connected it.
+  googleId        String?  @unique
 
   student Student?
   teacher Teacher?
@@ -41,6 +64,7 @@ model User {
   assignments       Assignment[]
   notices           Notice[]
   placements        Placement[]
+  emailLogs         EmailLog[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -58,10 +82,11 @@ model Student {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  enrollments Enrollment[]
-  attendance  AttendanceRecord[]
-  tasks       Task[]
-  submissions AssignmentSubmission[]
+  enrollments  Enrollment[]
+  attendance   AttendanceRecord[]
+  tasks        Task[]
+  submissions  AssignmentSubmission[]
+  applications PlacementApplication[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -224,13 +249,23 @@ model Assignment {
   @@index([dueDate])
 }
 
-// A student's progress on an assignment. No row means TODO.
+// A student's work on an assignment. No row means TODO.
 model AssignmentSubmission {
   id           String     @id @default(cuid())
   assignmentId String
   studentId    String
   status       TaskStatus @default(TODO)
   completedAt  DateTime?
+
+  // What the student turned in; completedAt is when.
+  answer   String?
+  fileName String?
+  fileSize Int?
+  fileData Bytes?
+  // Set by the teacher. A graded submission can no longer be changed.
+  grade    Int?
+  feedback String?
+  gradedAt DateTime?
 
   assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
@@ -273,8 +308,45 @@ model Placement {
 
   createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
+  applications PlacementApplication[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([deadline])
+}
+
+model PlacementApplication {
+  id          String            @id @default(cuid())
+  studentId   String
+  placementId String
+  status      ApplicationStatus
+
+  // Set when the student registers for the drive. Only then may the placement
+  // officer see who they are.
+  registeredAt DateTime?
+  result       DriveResult?
+
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  placement Placement @relation(fields: [placementId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, placementId])
+  @@index([placementId])
+}
+
+// One row per alert email, so nobody gets two on the same day.
+model EmailLog {
+  id     String   @id @default(cuid())
+  userId String
+  // The calendar day, stored as midnight UTC.
+  sentOn DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, sentOn])
 }

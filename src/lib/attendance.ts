@@ -25,6 +25,18 @@ export function isBelowTarget(present: number, total: number): boolean {
   return total > 0 && present * 100 < ATTENDANCE_TARGET * total;
 }
 
+/**
+ * Classes to attend in a row to reach the target, 0 when already there.
+ * Solves (present + n) / (total + n) >= target for the smallest whole n.
+ */
+export function classesNeeded(present: number, total: number): number {
+  if (!isBelowTarget(present, total)) return 0;
+
+  const shortfall = ATTENDANCE_TARGET * total - 100 * present;
+
+  return Math.ceil(shortfall / (100 - ATTENDANCE_TARGET));
+}
+
 /** Only PRESENT counts towards the percentage; LATE does not. */
 export function summarizeAttendance(
   records: { status: AttendanceStatus }[],

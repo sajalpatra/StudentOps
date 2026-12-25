@@ -144,27 +144,33 @@ test("changing the password ends older sessions but keeps this one", async () =>
   assert.equal((await signInWith("asha@example.test")).status, 401);
 });
 
-test("public registration can only create students", async () => {
-  const response = await call(register.POST, {
-    method: "POST",
-    body: {
-      name: "New Person",
-      email: "new@example.test",
-      password: "long-enough-password",
-      rollNumber: "cse-99",
-      department: "CSE",
-      batch: "2023-2027",
-      semester: 1,
-      role: "ADMIN",
-      isActive: true,
-    },
-  });
+test("public registration never creates an admin", async () => {
+  const send = (extra) =>
+    call(register.POST, {
+      method: "POST",
+      body: {
+        name: "New Person",
+        email: "new@example.test",
+        password: "long-enough-password",
+        rollNumber: "cse-99",
+        department: "CSE",
+        batch: "2023-2027",
+        semester: 1,
+        ...extra,
+      },
+    });
 
+  assert.equal((await send({ role: "ADMIN" })).status, 400);
+  assert.ok(db.user.every((user) => user.email !== "new@example.test"));
+
+  const response = await send({ isActive: false, pendingApproval: true });
   assert.equal(response.status, 201);
   assert.equal(response.body.user.role, "STUDENT");
   assert.equal(response.body.user.password, undefined);
 
   const saved = db.user.find((user) => user.email === "new@example.test");
   assert.equal(saved.role, "STUDENT");
+  assert.equal(saved.isActive, true);
+  assert.equal(saved.pendingApproval, false);
   assert.notEqual(saved.password, "long-enough-password");
 });

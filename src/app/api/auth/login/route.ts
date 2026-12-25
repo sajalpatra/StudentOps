@@ -11,6 +11,7 @@ import {
   refundRateLimit,
   resetRateLimit,
 } from "@/lib/rate-limit";
+import { ROLE_LABELS } from "@/lib/roles";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const EMAIL_LIMIT = { limit: 5, windowMs: WINDOW_MS };
@@ -25,10 +26,12 @@ const DUMMY_HASH =
 const loginSchema = z.object({
   email: emailSchema,
   password: passwordSchema.min(1, "Enter your password."),
+  // Which kind of account the person says they have.
+  role: z.enum(["STUDENT", "TEACHER", "PLACEMENT", "ADMIN"]).optional(),
 });
 
 export const POST = route(async (request) => {
-  const { email, password } = await parseBody(request, loginSchema);
+  const { email, password, role } = await parseBody(request, loginSchema);
 
   const ipKey = `login:ip:${clientIp(request)}`;
   const emailKey = `login:email:${email}`;
@@ -47,6 +50,7 @@ export const POST = route(async (request) => {
       password: true,
       role: true,
       isActive: true,
+      pendingApproval: true,
     },
   });
 
@@ -56,7 +60,14 @@ export const POST = route(async (request) => {
     throw new ApiError(401, "Invalid email or password.");
   }
 
+  // The password was right, so this is not a guess.
+  resetRateLimit(emailKey);
+  refundRateLimit(ipKey);
+
   // Only said after the password was correct, so it reveals nothing to others.
+  if (user.pendingApproval) {
+    throw new ApiError(403, "Your account is waiting for admin approval.");
+  }
   if (!user.isActive) {
     throw new ApiError(
       403,
@@ -64,8 +75,13 @@ export const POST = route(async (request) => {
     );
   }
 
-  resetRateLimit(emailKey);
-  refundRateLimit(ipKey);
+  if (role && role !== user.role) {
+    const label = ROLE_LABELS[user.role];
+    throw new ApiError(
+      403,
+      `This is a ${label.toLowerCase()} account. Choose "${label}" to sign in.`,
+    );
+  }
 
   const safeUser = {
     id: user.id,

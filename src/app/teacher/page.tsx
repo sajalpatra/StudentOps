@@ -5,6 +5,7 @@ import { NoProfile, NoSubjects } from "@/components/teacher/no-access";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { Stagger } from "@/components/ui/motion";
 import { StatCard } from "@/components/ui/stat-card";
 import { startOfToday } from "@/lib/dates";
 import { requirePageRole } from "@/lib/guards";
@@ -71,22 +72,18 @@ export default async function TeacherPage() {
         description="Your subjects and classes at a glance."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Subjects" value={subjects.length} icon="▤" />
-        <StatCard label="Students" value={studentCount} icon="◉" tone="sky" />
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Subjects" value={subjects.length} />
+        <StatCard label="Students" value={studentCount} />
         <StatCard
           label="Classes recorded"
           value={classCount}
-          icon="◷"
-          tone="green"
         />
         <StatCard
           label="Open assignments"
           value={openCount}
-          icon="✓"
-          tone="amber"
         />
-      </div>
+      </Stagger>
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <Card title="My subjects" className="lg:col-span-2">

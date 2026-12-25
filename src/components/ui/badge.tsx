@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 const TONES = {
   neutral: "bg-slate-100 text-slate-600",
-  indigo: "bg-indigo-50 text-indigo-700",
+  brand: "bg-brand-50 text-brand-700",
   sky: "bg-sky-50 text-sky-700",
   green: "bg-emerald-50 text-emerald-700",
   amber: "bg-amber-50 text-amber-700",

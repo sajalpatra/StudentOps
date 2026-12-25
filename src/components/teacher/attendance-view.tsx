@@ -39,6 +39,9 @@ export default function AttendanceView({
   const trackUnsaved = useCallback((dirty: boolean) => {
     unsaved.current = dirty;
   }, []);
+  // A live refresh of the class would throw away marks not yet saved. Saving
+  // over someone else's change is still refused by the server.
+  const hasUnsaved = useCallback(() => unsaved.current, []);
 
   const dateError =
     date === ""
@@ -51,6 +54,7 @@ export default function AttendanceView({
     dateError
       ? null
       : `/api/teacher/attendance?${new URLSearchParams({ subjectId, date, period })}`,
+    { pauseLive: hasUnsaved },
   );
   const sessions = useApi<{ sessions: SessionSummary[] }>(
     `/api/teacher/attendance/sessions?${new URLSearchParams({ subjectId })}`,

@@ -1,6 +1,20 @@
 
 import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans } from "next/font/google";
+import { InlineScript } from "@/components/ui/inline-script";
+import { MotionProvider } from "@/components/ui/motion";
 import "./globals.css";
+
+// Downloaded while building and served by this app, never from Google.
+const plex = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex",
+});
+
+// Runs before the first paint, so a dark page never flashes white. A saved
+// choice wins; otherwise the operating system decides.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
 
 export const metadata: Metadata = {
   title: {
@@ -22,7 +36,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#4f46e5",
+  themeColor: "#1d5c96",
 };
 
 export default function RootLayout({
@@ -31,9 +45,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`h-full ${plex.variable}`}
+      suppressHydrationWarning
+    >
       <body className="min-h-full antialiased">
-        {children}
+        <InlineScript html={THEME_SCRIPT} />
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

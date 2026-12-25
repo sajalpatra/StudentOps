@@ -8,7 +8,7 @@ import { assertDepartments, placementSchema } from "../_schema";
 const paramsSchema = z.object({ id: idSchema });
 
 export const PATCH = route<{ id: string }>(async (request, context) => {
-  const { denied } = await authorize("ADMIN");
+  const { denied } = await authorize("ADMIN", "PLACEMENT");
   if (denied) return denied;
 
   const { id } = await parseParams(context.params, paramsSchema);
@@ -22,7 +22,7 @@ export const PATCH = route<{ id: string }>(async (request, context) => {
 });
 
 export const DELETE = route<{ id: string }>(async (_request, context) => {
-  const { denied } = await authorize("ADMIN");
+  const { denied } = await authorize("ADMIN", "PLACEMENT");
   if (denied) return denied;
 
   const { id } = await parseParams(context.params, paramsSchema);

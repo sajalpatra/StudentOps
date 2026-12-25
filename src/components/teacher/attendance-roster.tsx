@@ -165,7 +165,7 @@ export default function AttendanceRoster({
                 {OPTIONS.map((option) => (
                   <label
                     key={option.value}
-                    className={`relative cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold has-focus-visible:outline-2 has-focus-visible:outline-indigo-600 ${option.checked}`}
+                    className={`relative cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold has-focus-visible:outline-2 has-focus-visible:outline-brand-600 ${option.checked}`}
                   >
                     <input
                       type="radio"

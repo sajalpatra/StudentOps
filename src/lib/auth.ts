@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import * as jwt from "jsonwebtoken";
 import { prisma } from "@/lib/prisma";
+import type { Role } from "@/lib/roles";
 
 const COOKIE_NAME = "studentops_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7;
@@ -11,10 +12,10 @@ export type SessionUser = {
   id: string;
   email: string;
   name: string;
-  role: "STUDENT" | "TEACHER" | "ADMIN";
+  role: Role;
 };
 
-function getAuthSecret(): string {
+export function getAuthSecret(): string {
   const secret = process.env.AUTH_SECRET;
 
   if (!secret || secret.length < 32) {

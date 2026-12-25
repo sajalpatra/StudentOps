@@ -2,42 +2,53 @@
 
 import type { Role } from "@/lib/guards";
 
-export type NavItem = { label: string; href: string; icon: string };
+export type NavItem = { label: string; href: string };
 
 export const NAVIGATION: Record<Role, { title: string; items: NavItem[] }> = {
   STUDENT: {
     title: "Student workspace",
     items: [
-      { label: "Overview", href: "/student", icon: "▦" },
-      { label: "Attendance", href: "/student/attendance", icon: "◷" },
-      { label: "Assignments", href: "/student/assignments", icon: "▤" },
-      { label: "My tasks", href: "/student/tasks", icon: "✓" },
-      { label: "Notices", href: "/student/notices", icon: "✦" },
-      { label: "Placements", href: "/student/placements", icon: "↗" },
-      { label: "Profile", href: "/student/profile", icon: "◉" },
+      { label: "Overview", href: "/student" },
+      { label: "Attendance", href: "/student/attendance" },
+      { label: "Assignments", href: "/student/assignments" },
+      { label: "My tasks", href: "/student/tasks" },
+      { label: "Notices", href: "/student/notices" },
+      { label: "Classmates", href: "/student/classmates" },
+      { label: "Placements", href: "/student/placements" },
+      { label: "Profile", href: "/student/profile" },
     ],
   },
   TEACHER: {
     title: "Teacher workspace",
     items: [
-      { label: "Overview", href: "/teacher", icon: "▦" },
-      { label: "Students", href: "/teacher/students", icon: "◉" },
-      { label: "Attendance", href: "/teacher/attendance", icon: "◷" },
-      { label: "Assignments", href: "/teacher/assignments", icon: "▤" },
-      { label: "Notices", href: "/teacher/notices", icon: "✦" },
+      { label: "Overview", href: "/teacher" },
+      { label: "Students", href: "/teacher/students" },
+      { label: "Attendance", href: "/teacher/attendance" },
+      { label: "Assignments", href: "/teacher/assignments" },
+      { label: "Notices", href: "/teacher/notices" },
+    ],
+  },
+  PLACEMENT: {
+    title: "Placement cell",
+    items: [
+      { label: "Overview", href: "/placement" },
+      { label: "Drives", href: "/placement/drives" },
+      { label: "Account", href: "/placement/account" },
     ],
   },
   ADMIN: {
     title: "Admin workspace",
     items: [
-      { label: "Statistics", href: "/admin", icon: "▦" },
-      { label: "Students", href: "/admin/students", icon: "◉" },
-      { label: "Teachers", href: "/admin/teachers", icon: "◎" },
-      { label: "Subjects", href: "/admin/subjects", icon: "▤" },
-      { label: "Academics", href: "/admin/academics", icon: "◇" },
-      { label: "Notices", href: "/admin/notices", icon: "✦" },
-      { label: "Placements", href: "/admin/placements", icon: "↗" },
-      { label: "Account", href: "/admin/account", icon: "◈" },
+      { label: "Statistics", href: "/admin" },
+      { label: "Approvals", href: "/admin/requests" },
+      { label: "Students", href: "/admin/students" },
+      { label: "Teachers", href: "/admin/teachers" },
+      { label: "Subjects", href: "/admin/subjects" },
+      { label: "Academics", href: "/admin/academics" },
+      { label: "Notices", href: "/admin/notices" },
+      { label: "Placements", href: "/admin/placements" },
+      { label: "Email alerts", href: "/admin/alerts" },
+      { label: "Account", href: "/admin/account" },
     ],
   },
 };

@@ -4,12 +4,14 @@ import { useState } from "react";
 import ConfirmAction from "@/components/admin/confirm-action";
 import FormModal, { text } from "@/components/admin/form-modal";
 import { SEMESTERS } from "@/components/admin/options";
-import type { Academics, Placement } from "@/components/admin/types";
+import type { Placement } from "@/components/admin/types";
+import Applicants from "@/components/placement/applicants";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/field";
+import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { apiFetch, useApi } from "@/lib/client-api";
@@ -19,10 +21,11 @@ export default function PlacementManager() {
   const { data, error, loading, reload } = useApi<{ placements: Placement[] }>(
     "/api/admin/placements",
   );
-  const academics = useApi<Academics>("/api/admin/academics");
+  const academics = useApi<{ departments: { code: string }[] }>("/api/meta");
 
   const [editing, setEditing] = useState<Placement | "new" | null>(null);
   const [deleting, setDeleting] = useState<Placement | null>(null);
+  const [viewing, setViewing] = useState<Placement | null>(null);
   const [notice, setNotice] = useState("");
   const current = editing === "new" ? null : editing;
 
@@ -60,7 +63,7 @@ export default function PlacementManager() {
     <>
       <PageHeader
         title="Placements"
-        description="Job openings and who may apply."
+        description="Placement drives, who may apply and who registered."
         actions={
           <Button disabled={!academics.data} onClick={() => setEditing("new")}>
             New placement
@@ -102,7 +105,7 @@ export default function PlacementManager() {
               Apply by {formatDate(item.deadline)}
             </p>
           </div>
-          <h2 className="mt-3 break-words text-base font-bold text-slate-900">
+          <h2 className="mt-3 break-words text-base font-semibold text-slate-900">
             {item.company} · {item.role}
           </h2>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">
@@ -128,7 +131,18 @@ export default function PlacementManager() {
               </div>
             )}
           </dl>
+          {Object.keys(item.tracking).length > 0 && (
+            <p className="mt-3 text-xs font-medium text-slate-700">
+              Students tracking it:{" "}
+              {Object.entries(item.tracking)
+                .map(([status, count]) => `${count} ${status.toLowerCase()}`)
+                .join(", ")}
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={() => setViewing(item)}>
+              Registered ({item.registered})
+            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -145,7 +159,7 @@ export default function PlacementManager() {
                 href={item.applyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-2 text-xs font-semibold text-indigo-600 hover:underline"
+                className="px-2 text-xs font-semibold text-brand-600 hover:underline"
               >
                 Application link
               </a>
@@ -216,7 +230,7 @@ export default function PlacementManager() {
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {academics.data?.departments.map((department) => (
                     <Checkbox
-                      key={department.id}
+                      key={department.code}
                       name="departmentCodes"
                       value={department.code}
                       label={department.code}
@@ -253,6 +267,17 @@ export default function PlacementManager() {
           )}
         </FormModal>
       )}
+
+      <Modal
+        open={viewing !== null}
+        onClose={() => {
+          setViewing(null);
+          reload();
+        }}
+        title={viewing ? `${viewing.company}: registered students` : ""}
+      >
+        {viewing && <Applicants placementId={viewing.id} />}
+      </Modal>
 
       {deleting && (
         <ConfirmAction

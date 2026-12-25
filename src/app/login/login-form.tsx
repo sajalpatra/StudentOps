@@ -6,10 +6,13 @@ import { submitAuth } from "./submit-auth";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input } from "@/components/ui/field";
+import RolePicker from "@/components/ui/role-picker";
 import type { FieldErrors } from "@/lib/api";
+import type { Role } from "@/lib/roles";
 
 export default function LoginForm() {
   const router = useRouter();
+  const [role, setRole] = useState<Role>("STUDENT");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -23,7 +26,11 @@ export default function LoginForm() {
     setFieldErrors({});
     setLoading(true);
 
-    const result = await submitAuth("/api/auth/login", { email, password });
+    const result = await submitAuth("/api/auth/login", {
+      email,
+      password,
+      role,
+    });
 
     if (!result.ok) {
       setError(result.message);
@@ -39,6 +46,15 @@ export default function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      <RolePicker
+        roles={["STUDENT", "TEACHER", "PLACEMENT", "ADMIN"]}
+        value={role}
+        onChange={(next) => {
+          setRole(next);
+          setError("");
+        }}
+      />
+
       <Input
         label="Email address"
         name="email"

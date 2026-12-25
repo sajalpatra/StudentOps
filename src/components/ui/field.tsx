@@ -14,7 +14,7 @@ const CONTROL_CLASSES =
 function controlClasses(error: string | undefined, className: string) {
   const state = error
     ? "border-rose-400 focus:border-rose-500 focus:ring-rose-100"
-    : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-100";
+    : "border-slate-200 focus:border-brand-500 focus:ring-brand-100";
 
   return `${CONTROL_CLASSES} ${state} ${className}`;
 }
@@ -129,7 +129,7 @@ export function Checkbox({
     <label
       className={`flex items-center gap-2.5 text-sm text-slate-700 ${className}`}
     >
-      <input {...props} type="checkbox" className="h-4 w-4 accent-indigo-600" />
+      <input {...props} type="checkbox" className="h-4 w-4 accent-brand-600" />
       {label}
     </label>
   );

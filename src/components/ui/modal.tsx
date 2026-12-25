@@ -3,6 +3,7 @@
 // Built on the native <dialog>: the browser traps focus inside it and makes
 // the rest of the page inert.
 
+import * as m from "motion/react-m";
 import {
   useEffect,
   useId,
@@ -77,14 +78,16 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
   if (!open) return null;
 
   return (
-    <dialog
+    <m.dialog
       {...dialogProps}
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
       aria-labelledby={titleId}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] rounded-2xl bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-900/50"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] rounded-2xl bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-950/60"
     >
       <div className="p-5 sm:p-6">
         <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-lg font-bold text-slate-900">
+          <h2 id={titleId} className="text-lg font-semibold text-slate-900">
             {title}
           </h2>
           <Button
@@ -98,7 +101,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
         </div>
         {children}
       </div>
-    </dialog>
+    </m.dialog>
   );
 }
 

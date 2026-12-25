@@ -21,7 +21,7 @@ export function Card({
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
             {title && (
-              <h2 className="text-base font-bold tracking-tight text-slate-900">
+              <h2 className="text-base font-semibold tracking-tight text-slate-900">
                 {title}
               </h2>
             )}

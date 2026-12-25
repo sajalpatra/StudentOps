@@ -39,21 +39,42 @@ export const GET = route<{ id: string }>(async (_request, context) => {
       user: { select: { name: true } },
       submissions: {
         where: { assignmentId: id },
-        select: { status: true, completedAt: true },
+        select: {
+          id: true,
+          status: true,
+          completedAt: true,
+          answer: true,
+          fileName: true,
+          fileSize: true,
+          grade: true,
+          feedback: true,
+        },
       },
     },
     orderBy: { rollNumber: "asc" },
   });
 
   return NextResponse.json({
-    students: students.map((student) => ({
-      id: student.id,
-      rollNumber: student.rollNumber,
-      name: student.user.name,
-      // No submission row means the student has not started.
-      status: student.submissions[0]?.status ?? "TODO",
-      completedAt: student.submissions[0]?.completedAt ?? null,
-    })),
+    students: students.map((student) => {
+      const work = student.submissions[0];
+      // A draft stays private until it is turned in.
+      const turnedIn = work?.status === "COMPLETED" ? work : null;
+
+      return {
+        id: student.id,
+        rollNumber: student.rollNumber,
+        name: student.user.name,
+        // No submission row means the student has not started.
+        status: work?.status ?? "TODO",
+        completedAt: work?.completedAt ?? null,
+        submissionId: turnedIn?.id ?? null,
+        answer: turnedIn?.answer ?? null,
+        fileName: turnedIn?.fileName ?? null,
+        fileSize: turnedIn?.fileSize ?? null,
+        grade: turnedIn?.grade ?? null,
+        feedback: turnedIn?.feedback ?? null,
+      };
+    }),
   });
 });
 

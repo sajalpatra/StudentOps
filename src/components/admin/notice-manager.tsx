@@ -88,7 +88,7 @@ export default function NoticeManager() {
       {data?.notices.map((item) => (
         <Card key={item.id}>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={item.departmentCode ? "sky" : "indigo"}>
+            <Badge tone={item.departmentCode ? "sky" : "brand"}>
               {item.departmentCode ?? "Whole college"}
             </Badge>
             <p className="text-xs text-slate-500">
@@ -96,7 +96,7 @@ export default function NoticeManager() {
               {item.author && ` · ${item.author.name}`}
             </p>
           </div>
-          <h2 className="mt-3 break-words text-base font-bold text-slate-900">
+          <h2 className="mt-3 break-words text-base font-semibold text-slate-900">
             {item.title}
           </h2>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">

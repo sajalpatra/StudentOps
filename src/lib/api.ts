@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { announceChange } from "@/lib/live";
 import { logger } from "@/lib/logger";
 
 export type FieldErrors = Record<string, string[] | undefined>;
@@ -74,10 +75,23 @@ export async function parseParams<S extends z.ZodType>(
   return validate(schema, await params);
 }
 
+const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+// Signing in or out changes nothing that other screens show.
+const SESSION_ONLY = /^\/api\/auth\/(login|logout|google)/;
+
+function changesData(request: Request, response: Response) {
+  return (
+    !SAFE_METHODS.includes(request.method) &&
+    response.ok &&
+    !SESSION_ONLY.test(new URL(request.url).pathname)
+  );
+}
+
 // CSRF protection. Browsers send Origin with every cross-site write, so a
 // missing Origin means a non-browser client, which has no cookie to abuse.
 function assertSameOrigin(request: Request) {
-  if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
+  if (SAFE_METHODS.includes(request.method)) return;
 
   const origin = request.headers.get("origin");
   if (origin === null) return;
@@ -137,7 +151,10 @@ export function route<P = Record<string, string>>(
   ): Promise<Response> => {
     try {
       assertSameOrigin(request);
-      return await handler(request, context);
+      const response = await handler(request, context);
+      if (changesData(request, response)) announceChange();
+
+      return response;
     } catch (error) {
       // Lets redirect() and other Next.js control-flow errors pass through.
       unstable_rethrow(error);

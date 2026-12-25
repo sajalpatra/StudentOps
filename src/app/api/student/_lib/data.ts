@@ -10,8 +10,7 @@ import type {
   TaskItem,
 } from "@/components/student/types";
 import {
-  ATTENDANCE_TARGET,
-  isBelowTarget,
+  classesNeeded,
   summarizeAttendance,
 } from "@/lib/attendance";
 import { isPastDay, toDateOnly } from "@/lib/dates";
@@ -31,15 +30,6 @@ const subjectSelect = {
   credits: true,
   teacher: { select: { user: { select: { name: true } } } },
 } satisfies Prisma.SubjectSelect;
-
-// Solves (present + n) / (total + n) >= target for the smallest whole n.
-function classesNeeded(present: number, total: number): number {
-  if (!isBelowTarget(present, total)) return 0;
-
-  const shortfall = ATTENDANCE_TARGET * total - 100 * present;
-
-  return Math.ceil(shortfall / (100 - ATTENDANCE_TARGET));
-}
 
 function totalsFor(records: { status: AttendanceStatus }[]) {
   const summary = summarizeAttendance(records);
@@ -137,7 +127,16 @@ export async function getAssignments(
       subject: { select: { code: true, name: true } },
       submissions: {
         where: { studentId },
-        select: { status: true, completedAt: true },
+        select: {
+          id: true,
+          status: true,
+          completedAt: true,
+          answer: true,
+          fileName: true,
+          fileSize: true,
+          grade: true,
+          feedback: true,
+        },
       },
     },
     orderBy: [{ dueDate: "asc" }, { createdAt: "asc" }],
@@ -156,6 +155,12 @@ export async function getAssignments(
       subjectCode: assignment.subject.code,
       subjectName: assignment.subject.name,
       status,
+      submissionId: submission?.id ?? null,
+      answer: submission?.answer ?? null,
+      fileName: submission?.fileName ?? null,
+      fileSize: submission?.fileSize ?? null,
+      grade: submission?.grade ?? null,
+      feedback: submission?.feedback ?? null,
       overdue: status !== "COMPLETED" && isPastDay(assignment.dueDate),
       completedLate:
         status === "COMPLETED" &&
@@ -228,6 +233,7 @@ function webUrl(value: string | null): string | null {
 
 /** Open placements first (nearest deadline), then closed ones (latest first). */
 export async function getPlacements(student: {
+  id: string;
   department: string;
   semester: number;
 }): Promise<PlacementItem[]> {
@@ -243,12 +249,20 @@ export async function getPlacements(student: {
       departmentCodes: true,
       deadline: true,
       applyUrl: true,
+      // Only this student's own row.
+      applications: {
+        where: { studentId: student.id },
+        select: { status: true, registeredAt: true, result: true },
+      },
     },
     orderBy: { deadline: "asc" },
   });
 
-  const items = placements.map((placement) => ({
+  const items = placements.map(({ applications, ...placement }) => ({
     ...placement,
+    applicationStatus: applications[0]?.status ?? null,
+    registered: Boolean(applications[0]?.registeredAt),
+    result: applications[0]?.result ?? null,
     deadline: placement.deadline.toISOString(),
     closed: isPastDay(placement.deadline),
     semesterEligible:

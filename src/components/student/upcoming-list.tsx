@@ -29,7 +29,7 @@ export default function UpcomingList({
         <Link
           href={href}
           aria-label={`View all: ${title}`}
-          className="text-xs font-semibold text-indigo-700 hover:underline"
+          className="text-xs font-semibold text-brand-700 hover:underline"
         >
           View all
         </Link>

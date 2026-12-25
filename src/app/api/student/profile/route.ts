@@ -25,6 +25,11 @@ export const GET = route(async () => {
     select: { name: true },
   });
 
+  const account = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { emailAlerts: true },
+  });
+
   const profile: ProfileData = {
     name: user.name,
     email: user.email,
@@ -33,6 +38,7 @@ export const GET = route(async () => {
     departmentName: department?.name ?? null,
     batch: student.batch,
     semester: student.semester,
+    emailAlerts: account?.emailAlerts ?? true,
   };
 
   return NextResponse.json({ profile });

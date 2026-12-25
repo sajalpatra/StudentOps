@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 const TONES = {
   success: "border-emerald-200 bg-emerald-50 text-emerald-800",
   error: "border-rose-200 bg-rose-50 text-rose-700",
-  info: "border-indigo-200 bg-indigo-50 text-indigo-800",
+  info: "border-brand-200 bg-brand-50 text-brand-800",
 };
 
 export function Alert({
@@ -28,7 +28,7 @@ export function Alert({
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss message"
-          className="rounded px-1 font-bold opacity-70 hover:opacity-100"
+          className="rounded px-1 font-semibold opacity-70 hover:opacity-100"
         >
           ×
         </button>

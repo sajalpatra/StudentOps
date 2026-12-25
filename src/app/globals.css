@@ -1,14 +1,75 @@
 @import "tailwindcss";
 
-/* The app is designed for light mode only. color-scheme keeps inputs, menus and
-   scrollbars light when the operating system is in dark mode. */
+/* The "dark" class on <html> switches the theme; see layout.tsx. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The palette. "brand" is the one colour for actions and links. "slate" is
+   redefined as a plain grey. Green, amber and red only ever mean a status. */
+@theme {
+  --color-brand-50: #eef5fb;
+  --color-brand-100: #dbe9f6;
+  --color-brand-200: #b7d2ec;
+  --color-brand-300: #8cbbe6;
+  --color-brand-500: #2f6fa9;
+  --color-brand-600: #1d5c96;
+  --color-brand-700: #174a7a;
+  --color-brand-800: #133c63;
+  --color-brand-900: #102f4e;
+
+  --color-slate-50: #f4f4f3;
+  --color-slate-100: #ebebea;
+  --color-slate-200: #dededc;
+  --color-slate-300: #c6c6c3;
+  --color-slate-400: #8f8f8b;
+  --color-slate-500: #62625f;
+  --color-slate-600: #4f4f4c;
+  --color-slate-700: #3b3b39;
+  --color-slate-800: #262625;
+  --color-slate-900: #171716;
+  --color-slate-950: #0f0f0e;
+
+  --color-emerald-50: #eef6f0;
+  --color-emerald-200: #bcdcc5;
+  --color-emerald-700: #1f6b3f;
+  --color-emerald-800: #185532;
+
+  --color-amber-50: #fbf4e4;
+  --color-amber-700: #855700;
+
+  --color-rose-50: #fcf0ef;
+  --color-rose-100: #f8dedb;
+  --color-rose-200: #efc0bb;
+  --color-rose-400: #d5655c;
+  --color-rose-500: #c4453b;
+  --color-rose-600: #b3362d;
+  --color-rose-700: #922b24;
+
+  --color-red-50: #fcf0ef;
+  --color-red-600: #b3362d;
+
+  --color-sky-50: #edf6f7;
+  --color-sky-700: #1f6270;
+}
+
+/* color-scheme makes inputs, menus and scrollbars match the theme. */
 :root {
   color-scheme: light;
   --background: #ffffff;
-  --foreground: #0f172a;
+  --foreground: #171716;
+}
+
+/* Tighter corners than the Tailwind defaults. rounded-full is not affected. */
+@theme {
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.5rem;
 }
 
 @theme inline {
+  --font-sans: var(--font-plex), system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 }
@@ -16,4 +77,57 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Dark mode redefines the colours the components already use, so a new
+   component needs no extra classes. slate-950 and white text stay as they are. */
+html.dark {
+  color-scheme: dark;
+  --background: #141414;
+  --foreground: #e6e6e3;
+
+  --color-slate-50: #141414;
+  --color-slate-100: #272726;
+  --color-slate-200: #333331;
+  --color-slate-300: #4d4d4a;
+  --color-slate-400: #767672;
+  --color-slate-500: #a3a39e;
+  --color-slate-600: #bebeb9;
+  --color-slate-700: #d3d3cf;
+  --color-slate-800: #e4e4e1;
+  --color-slate-900: #f2f2f0;
+
+  --color-brand-50: #172a3d;
+  --color-brand-100: #1d354f;
+  --color-brand-200: #2a4a6c;
+  --color-emerald-50: #12271a;
+  --color-emerald-200: #1f4a2e;
+  --color-rose-50: #331614;
+  --color-rose-100: #4a1d1a;
+  --color-rose-200: #6a2823;
+  --color-amber-50: #2e2308;
+  --color-sky-50: #10282d;
+  --color-red-50: #331614;
+}
+
+/* Surfaces. Not done through --color-white, which also colours button text. */
+html.dark .bg-white {
+  background-color: #1d1d1c;
+}
+
+/* Coloured text must be lighter on a dark surface. */
+html.dark :is(.text-brand-600, .text-brand-700, .text-brand-800) {
+  color: #8cbbe6;
+}
+html.dark :is(.text-rose-600, .text-rose-700, .text-red-600) {
+  color: #f2a7a0;
+}
+html.dark :is(.text-emerald-700, .text-emerald-800) {
+  color: #86cf9f;
+}
+html.dark .text-amber-700 {
+  color: #e8bd62;
+}
+html.dark .text-sky-700 {
+  color: #8cc9d4;
 }

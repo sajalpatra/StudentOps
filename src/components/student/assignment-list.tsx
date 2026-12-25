@@ -3,57 +3,41 @@
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/field";
+import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
-import { apiFetch, errorMessage, useApi } from "@/lib/client-api";
+import { useApi } from "@/lib/client-api";
 import { formatDate } from "@/lib/dates";
+import AssignmentWork from "./assignment-work";
 import FilterTabs from "./filter-tabs";
-import { TASK_STATUS } from "./status";
-import type { AssignmentItem, TaskStatus } from "./types";
+import type { AssignmentItem } from "./types";
 
 type Filter = "pending" | "completed" | "all";
+
+function workBadge(item: AssignmentItem) {
+  if (item.grade !== null) {
+    return { label: `Graded ${item.grade}/100`, tone: "green" as const };
+  }
+  if (item.status === "COMPLETED") {
+    return { label: "Turned in", tone: "brand" as const };
+  }
+  return item.feedback
+    ? { label: "Sent back", tone: "amber" as const }
+    : { label: "Not turned in", tone: "neutral" as const };
+}
 
 export default function AssignmentList() {
   const { data, error, loading, reload } = useApi<{
     assignments: AssignmentItem[];
   }>("/api/student/assignments");
   const [filter, setFilter] = useState<Filter>("pending");
-  const [change, setChange] = useState<{
-    id: string;
-    status: TaskStatus;
-  } | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const [saveError, setSaveError] = useState("");
-
-  // One change at a time, until the list has been fetched again.
-  const busy = saving || loading;
-
-  async function setStatus(item: AssignmentItem, status: TaskStatus) {
-    setChange({ id: item.id, status });
-    setSaving(true);
-    setMessage("");
-    setSaveError("");
-
-    try {
-      await apiFetch(`/api/student/assignments/${item.id}`, {
-        method: "PUT",
-        body: { status },
-      });
-      setMessage(
-        `"${item.title}" marked as ${TASK_STATUS[status].label.toLowerCase()}.`,
-      );
-      reload();
-    } catch (err) {
-      setSaveError(errorMessage(err));
-    } finally {
-      setSaving(false);
-    }
-  }
 
   const all = data?.assignments ?? [];
+  const open = all.find((item) => item.id === openId);
   const groups: Record<Filter, AssignmentItem[]> = {
     pending: all.filter((item) => item.status !== "COMPLETED"),
     completed: all.filter((item) => item.status === "COMPLETED"),
@@ -74,12 +58,6 @@ export default function AssignmentList() {
           {message}
         </Alert>
       )}
-      {saveError && (
-        <Alert tone="error" onDismiss={() => setSaveError("")}>
-          {saveError}
-        </Alert>
-      )}
-
       {data && (
         <>
           <FilterTabs
@@ -94,7 +72,7 @@ export default function AssignmentList() {
               },
               {
                 value: "completed",
-                label: "Completed",
+                label: "Turned in",
                 count: groups.completed.length,
               },
               { value: "all", label: "All", count: all.length },
@@ -109,7 +87,7 @@ export default function AssignmentList() {
                     ? "No assignments yet"
                     : filter === "pending"
                       ? "You are all caught up"
-                      : "Nothing completed yet"
+                      : "Nothing turned in yet"
                 }
                 message={
                   all.length === 0
@@ -125,7 +103,7 @@ export default function AssignmentList() {
                   <Card>
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                       <div className="min-w-0">
-                        <h2 className="break-words text-base font-bold text-slate-900">
+                        <h2 className="break-words text-base font-semibold text-slate-900">
                           {item.title}
                         </h2>
                         <p className="mt-1 text-xs text-slate-500">
@@ -138,38 +116,25 @@ export default function AssignmentList() {
                         )}
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           <Badge>Due {formatDate(item.dueDate)}</Badge>
-                          <Badge tone={TASK_STATUS[item.status].tone}>
-                            {TASK_STATUS[item.status].label}
+                          <Badge tone={workBadge(item).tone}>
+                            {workBadge(item).label}
                           </Badge>
                           {item.overdue && <Badge tone="red">Overdue</Badge>}
                           {item.completedLate && (
-                            <Badge tone="amber">Completed late</Badge>
+                            <Badge tone="amber">Turned in late</Badge>
                           )}
                         </div>
                       </div>
-                      <div className="w-full shrink-0 sm:w-44">
-                        <Select
-                          label="My progress"
-                          aria-label={`My progress on ${item.title}`}
-                          value={
-                            busy && change?.id === item.id
-                              ? change.status
-                              : item.status
-                          }
-                          disabled={busy}
-                          onChange={(event) =>
-                            setStatus(item, event.target.value as TaskStatus)
-                          }
-                        >
-                          {Object.entries(TASK_STATUS).map(
-                            ([value, { label }]) => (
-                              <option key={value} value={value}>
-                                {label}
-                              </option>
-                            ),
-                          )}
-                        </Select>
-                      </div>
+                      <Button
+                        variant={
+                          item.status === "COMPLETED" ? "secondary" : "primary"
+                        }
+                        size="sm"
+                        className="shrink-0"
+                        onClick={() => setOpenId(item.id)}
+                      >
+                        {item.status === "COMPLETED" ? "View work" : "Add work"}
+                      </Button>
                     </div>
                   </Card>
                 </li>
@@ -178,6 +143,23 @@ export default function AssignmentList() {
           )}
         </>
       )}
+
+      <Modal
+        open={open !== undefined}
+        onClose={() => setOpenId(null)}
+        title={open?.title ?? ""}
+      >
+        {open && (
+          <AssignmentWork
+            item={open}
+            onSaved={(text) => {
+              setOpenId(null);
+              setMessage(text);
+              reload();
+            }}
+          />
+        )}
+      </Modal>
     </>
   );
 }

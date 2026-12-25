@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { ProgressFill } from "@/components/ui/motion";
 import { EmptyState } from "@/components/ui/states";
 import { ATTENDANCE_TARGET } from "@/lib/attendance";
 import { subjectColors } from "./subject-colors";
@@ -48,7 +49,7 @@ export default function AttendanceOverview({
                     </p>
                   </div>
                   <span
-                    className={`shrink-0 text-sm font-bold ${below ? "text-rose-600" : "text-slate-700"}`}
+                    className={`shrink-0 text-sm font-semibold ${below ? "text-rose-600" : "text-slate-700"}`}
                   >
                     {subject.total === 0
                       ? "No classes yet"
@@ -59,9 +60,9 @@ export default function AttendanceOverview({
                   aria-hidden="true"
                   className="h-2 overflow-hidden rounded-full bg-slate-100"
                 >
-                  <div
+                  <ProgressFill
                     className={`h-full rounded-full ${below ? "bg-rose-500" : subjectColors[index % subjectColors.length]}`}
-                    style={{ width: `${subject.percentage}%` }}
+                    percent={subject.percentage}
                   />
                 </div>
                 {below && (

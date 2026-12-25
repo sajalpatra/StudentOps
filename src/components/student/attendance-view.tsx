@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
+import { Stagger } from "@/components/ui/motion";
 import { StatCard } from "@/components/ui/stat-card";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { Table } from "@/components/ui/table";
@@ -61,7 +62,7 @@ export default function AttendanceView() {
             </Alert>
           )}
 
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          <Stagger className="grid grid-cols-2 gap-4 xl:grid-cols-4">
             <StatCard
               label="Overall"
               value={
@@ -74,28 +75,20 @@ export default function AttendanceView() {
                     ? `${classesText(data.overall.classesNeeded)} needed for ${ATTENDANCE_TARGET}%`
                     : `${data.overall.total} classes recorded`
               }
-              icon="◷"
-              tone={data.overall.classesNeeded > 0 ? "red" : "indigo"}
             />
             <StatCard
               label="Present"
               value={data.overall.present}
-              icon="✓"
-              tone="green"
             />
             <StatCard
               label="Absent"
               value={data.overall.absent}
-              icon="×"
-              tone="red"
             />
             <StatCard
               label="Late"
               value={data.overall.late}
-              icon="!"
-              tone="amber"
             />
-          </div>
+          </Stagger>
 
           <AttendanceOverview subjects={data.subjects} />
 

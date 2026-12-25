@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { ErrorState, Spinner } from "@/components/ui/states";
 import { useApi } from "@/lib/client-api";
+import AlertPreference from "./alert-preference";
 import NameForm from "./name-form";
 import type { ProfileData } from "./types";
 
@@ -59,6 +60,8 @@ export default function ProfileView() {
             <NameForm name={profile.name} onSaved={reload} />
             <PasswordForm />
           </div>
+
+          <AlertPreference enabled={profile.emailAlerts} />
         </>
       )}
     </>

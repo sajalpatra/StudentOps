@@ -294,19 +294,19 @@ export default function AssignmentList() {
 | `@/components/ui/card` | `Card` (`title`, `subtitle`, `actions`, `className`) |
 | `@/components/ui/field` | `Input`, `Select`, `Textarea` (`label`, `error`, `hint` + native props), `Checkbox` (`label`) |
 | `@/components/ui/table` | `Table` (`caption`, `columns: { header, cell }[]`, `rows`, `rowKey`, `empty`) |
-| `@/components/ui/badge` | `Badge` (`tone`: neutral, indigo, sky, green, amber, red), type `BadgeTone` |
+| `@/components/ui/badge` | `Badge` (`tone`: neutral, brand, sky, green, amber, red), type `BadgeTone` |
 | `@/components/ui/modal` | `Modal` (`open`, `onClose`, `title`), `ConfirmDialog` (`open`, `title`, `message`, `confirmLabel`, `danger`, `loading`, `error`, `onConfirm`, `onCancel`), `useDialog` |
 | `@/components/ui/states` | `Spinner` (`label`), `Skeleton` (`className`), `EmptyState` (`title`, `message`, `action`), `ErrorState` (`message`, `onRetry`) |
 | `@/components/ui/alert` | `Alert` (`tone`: success, error, info; `onDismiss`) |
 | `@/components/ui/page-header` | `PageHeader` (`title`, `description`, `actions`) |
-| `@/components/ui/stat-card` | `StatCard` (`label`, `value`, `hint`, `icon`, `tone`) |
+| `@/components/ui/stat-card` | `StatCard` (`label`, `value`, `hint`) |
 | `@/components/app-shell` | default `AppShell` (`role`, `userName`) |
 | `@/components/nav-config` | `NAVIGATION` (menu items per role) |
 
 - `Button` is `type="button"` by default. Inside a form, set `type="submit"`.
 - Mark the field that should get focus in a modal with `data-autofocus` (otherwise the
   first input is focused).
-- The app is light mode only. Style: indigo for actions, slate for text and borders.
+- The app is light mode only. Style: brand for actions, slate for text and borders.
 
 ## Client helpers (`@/lib/client-api`)
 

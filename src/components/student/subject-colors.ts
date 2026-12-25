@@ -1,6 +1,2 @@
-export const subjectColors = [
-  "bg-indigo-500",
-  "bg-sky-500",
-  "bg-violet-500",
-  "bg-emerald-500",
-];
+// One accent colour; a low percentage is shown in red by the component.
+export const subjectColors = ["bg-brand-600"];

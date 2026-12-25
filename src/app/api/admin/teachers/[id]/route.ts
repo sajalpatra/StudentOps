@@ -21,9 +21,14 @@ export const PATCH = route<{ id: string }>(async (request, context) => {
     updateSchema,
   );
 
-  const teacher = await prisma.teacher.findUnique({
-    where: { id },
-    select: { id: true, userId: true, department: true },
+  const teacher = await prisma.teacher.findFirst({
+    where: { id, user: { pendingApproval: false } },
+    select: {
+      id: true,
+      userId: true,
+      department: true,
+      user: { select: { email: true } },
+    },
   });
   if (!teacher) throw new ApiError(404, "Teacher not found.");
 
@@ -42,7 +47,15 @@ export const PATCH = route<{ id: string }>(async (request, context) => {
       data: {
         employeeId,
         department: newDepartment,
-        user: { update: { name, email, isActive } },
+        user: {
+          update: {
+            name,
+            email,
+            isActive,
+            // The old Google connection belonged to the old address.
+            googleId: email && email !== teacher.user.email ? null : undefined,
+          },
+        },
       },
       select: { id: true },
     });

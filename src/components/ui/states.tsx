@@ -8,7 +8,7 @@ export function Spinner({ label = "Loading..." }: { label?: string }) {
     <div role="status" className="flex flex-col items-center gap-3 py-10">
       <span
         aria-hidden="true"
-        className="h-9 w-9 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600"
+        className="h-9 w-9 animate-spin rounded-full border-4 border-brand-100 border-t-brand-600"
       />
       <span className="text-sm text-slate-500">{label}</span>
     </div>

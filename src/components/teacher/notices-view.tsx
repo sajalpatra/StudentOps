@@ -88,11 +88,11 @@ export default function NoticesView() {
         <Card key={notice.id}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="break-words text-base font-bold text-slate-900">
+              <h2 className="break-words text-base font-semibold text-slate-900">
                 {notice.title}
               </h2>
               <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <Badge tone={notice.departmentCode ? "indigo" : "sky"}>
+                <Badge tone={notice.departmentCode ? "brand" : "sky"}>
                   {notice.departmentCode ?? "Whole college"}
                 </Badge>
                 {notice.authorName ?? "StudentOps"},{" "}

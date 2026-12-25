@@ -37,7 +37,7 @@ export default function NoticeList() {
               <li key={notice.id}>
                 <Card>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={notice.departmentCode ? "indigo" : "sky"}>
+                    <Badge tone={notice.departmentCode ? "brand" : "sky"}>
                       {notice.departmentCode ?? "Whole college"}
                     </Badge>
                     <p className="text-xs text-slate-500">
@@ -45,7 +45,7 @@ export default function NoticeList() {
                       {notice.authorName && ` · ${notice.authorName}`}
                     </p>
                   </div>
-                  <h2 className="mt-3 break-words text-base font-bold text-slate-900">
+                  <h2 className="mt-3 break-words text-base font-semibold text-slate-900">
                     {notice.title}
                   </h2>
                   <p className="mt-2 whitespace-pre-line break-words text-sm text-slate-600">

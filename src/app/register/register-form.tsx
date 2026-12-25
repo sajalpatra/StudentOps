@@ -6,9 +6,11 @@ import { submitAuth } from "@/app/login/submit-auth";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Select } from "@/components/ui/field";
+import RolePicker from "@/components/ui/role-picker";
 import { ErrorState } from "@/components/ui/states";
 import type { FieldErrors } from "@/lib/api";
 import { useApi } from "@/lib/client-api";
+import type { Role } from "@/lib/roles";
 
 type Meta = {
   departments: { code: string; name: string }[];
@@ -19,6 +21,7 @@ const EMPTY_FORM = {
   name: "",
   email: "",
   rollNumber: "",
+  employeeId: "",
   department: "",
   batch: "",
   semester: "",
@@ -32,6 +35,8 @@ export default function RegisterForm() {
   const router = useRouter();
   const meta = useApi<Meta>("/api/meta");
 
+  const [role, setRole] = useState<Role>("STUDENT");
+  const [sent, setSent] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -40,9 +45,15 @@ export default function RegisterForm() {
 
   const departments = meta.data?.departments ?? [];
   const batches = meta.data?.batches ?? [];
+  const isStudent = role === "STUDENT";
+  const isTeacher = role === "TEACHER";
+  // A placement officer chooses from no list.
+  const needsLists = isStudent || isTeacher;
   const nothingToChoose =
-    meta.data !== null && (departments.length === 0 || batches.length === 0);
-  const ready = meta.data !== null && !nothingToChoose;
+    needsLists &&
+    meta.data !== null &&
+    (departments.length === 0 || (isStudent && batches.length === 0));
+  const ready = !needsLists || (meta.data !== null && !nothingToChoose);
   const choose = meta.loading ? "Loading..." : "Choose...";
 
   // The value, change handler and error message of one field.
@@ -64,19 +75,30 @@ export default function RegisterForm() {
     setError("");
     setFieldErrors({});
 
-    const { confirmPassword, semester, ...details } = form;
+    const { name, email, password, rollNumber, batch, department } = form;
 
-    if (details.password !== confirmPassword) {
+    if (password !== form.confirmPassword) {
       setFieldErrors({ confirmPassword: ["The passwords do not match."] });
       return;
     }
 
     setLoading(true);
 
-    const result = await submitAuth("/api/auth/register", {
-      ...details,
-      semester: Number(semester),
-    });
+    const account = { role, name, email, password };
+    const result = await submitAuth(
+      "/api/auth/register",
+      isStudent
+        ? {
+            ...account,
+            rollNumber,
+            batch,
+            department,
+            semester: Number(form.semester),
+          }
+        : isTeacher
+          ? { ...account, employeeId: form.employeeId, department }
+          : account,
+    );
 
     if (!result.ok) {
       setError(result.message);
@@ -85,13 +107,38 @@ export default function RegisterForm() {
       return;
     }
 
+    // Only a student is signed in straight away.
+    if (!isStudent) {
+      setSent(true);
+      return;
+    }
+
     router.replace("/");
     router.refresh();
   }
 
+  if (sent) {
+    return (
+      <Alert tone="success">
+        Request sent. An admin has to approve your account before you can sign
+        in.
+      </Alert>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {meta.error && (
+      <RolePicker
+        roles={["STUDENT", "TEACHER", "PLACEMENT"]}
+        value={role}
+        onChange={(next) => {
+          setRole(next);
+          setError("");
+          setFieldErrors({});
+        }}
+      />
+
+      {needsLists && meta.error && (
         <ErrorState
           message={`Could not load departments and batches. ${meta.error}`}
           onRetry={meta.reload}
@@ -130,51 +177,74 @@ export default function RegisterForm() {
           />
         </div>
 
-        <Input
-          label="Roll number"
-          required
-          maxLength={30}
-          placeholder="Your roll number"
-          {...field("rollNumber")}
-        />
+        {isStudent && (
+          <Input
+            label="Roll number"
+            required
+            maxLength={30}
+            placeholder="Your roll number"
+            {...field("rollNumber")}
+          />
+        )}
 
-        <Select
-          label="Department"
-          required
-          disabled={!ready}
-          {...field("department")}
-        >
-          <option value="" disabled>
-            {choose}
-          </option>
-          {departments.map((department) => (
-            <option key={department.code} value={department.code}>
-              {department.name} ({department.code})
-            </option>
-          ))}
-        </Select>
+        {isTeacher && (
+          <Input
+            label="Employee ID"
+            required
+            maxLength={30}
+            placeholder="Your employee ID"
+            {...field("employeeId")}
+          />
+        )}
 
-        <Select label="Batch" required disabled={!ready} {...field("batch")}>
-          <option value="" disabled>
-            {choose}
-          </option>
-          {batches.map((batch) => (
-            <option key={batch.name} value={batch.name}>
-              {batch.name}
+        {needsLists && (
+          <Select
+            label="Department"
+            required
+            disabled={!ready}
+            {...field("department")}
+          >
+            <option value="" disabled>
+              {choose}
             </option>
-          ))}
-        </Select>
+            {departments.map((department) => (
+              <option key={department.code} value={department.code}>
+                {department.name} ({department.code})
+              </option>
+            ))}
+          </Select>
+        )}
 
-        <Select label="Current semester" required {...field("semester")}>
-          <option value="" disabled>
-            Choose...
-          </option>
-          {SEMESTERS.map((semester) => (
-            <option key={semester} value={semester}>
-              Semester {semester}
-            </option>
-          ))}
-        </Select>
+        {isStudent && (
+          <>
+            <Select
+              label="Batch"
+              required
+              disabled={!ready}
+              {...field("batch")}
+            >
+              <option value="" disabled>
+                {choose}
+              </option>
+              {batches.map((batch) => (
+                <option key={batch.name} value={batch.name}>
+                  {batch.name}
+                </option>
+              ))}
+            </Select>
+
+            <Select label="Current semester" required {...field("semester")}>
+              <option value="" disabled>
+                Choose...
+              </option>
+              {SEMESTERS.map((semester) => (
+                <option key={semester} value={semester}>
+                  Semester {semester}
+                </option>
+              ))}
+            </Select>
+          </>
+        )}
 
         {/* No maxLength: the browser would silently cut a pasted password. */}
         <Input
@@ -210,7 +280,11 @@ export default function RegisterForm() {
         disabled={!ready}
         className="w-full"
       >
-        {loading ? "Creating account..." : "Create student account"}
+        {loading
+          ? "Sending..."
+          : isStudent
+            ? "Create student account"
+            : "Send for approval"}
       </Button>
     </form>
   );

@@ -3,10 +3,13 @@
 // Sidebar on desktop, drawer on phones. This is only the frame: every page
 // still checks the role itself on the server.
 
-import { useEffect, useState, type ReactNode } from "react";
+import * as m from "motion/react-m";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import LiveUpdates from "@/components/live-updates";
 import LogoutButton from "@/components/logout-button";
+import ThemeToggle from "@/components/theme-toggle";
 import { NAVIGATION } from "@/components/nav-config";
 import { useDialog } from "@/components/ui/modal";
 import type { Role } from "@/lib/guards";
@@ -25,7 +28,7 @@ function Avatar({ name }: { name: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-extrabold text-indigo-700"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700"
     >
       {initials(name)}
     </span>
@@ -44,6 +47,8 @@ function SidebarContent({
   const pathname = usePathname();
   const { title, items } = NAVIGATION[role];
   const home = items[0].href;
+  // The sidebar and the phone menu each need their own sliding highlight.
+  const highlightId = useId();
 
   return (
     <div className="flex min-h-full flex-col px-5 py-7">
@@ -52,14 +57,14 @@ function SidebarContent({
         onClick={onNavigate}
         className="flex items-center gap-3 px-2"
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-xl font-black text-white shadow-lg shadow-indigo-200">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl font-semibold text-white">
           S
         </span>
         <span>
-          <span className="block text-lg font-extrabold tracking-tight text-slate-900">
+          <span className="block text-lg font-semibold tracking-tight text-slate-900">
             StudentOps
           </span>
-          <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+          <span className="block text-xs text-slate-500">
             {title}
           </span>
         </span>
@@ -78,16 +83,20 @@ function SidebarContent({
               href={item.href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
+              className={`relative flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
                 active
-                  ? "bg-indigo-50 text-indigo-700"
+                  ? "text-brand-700"
                   : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
-              <span aria-hidden="true" className="w-5 text-center text-lg">
-                {item.icon}
-              </span>
-              {item.label}
+              {active && (
+                <m.span
+                  layoutId={highlightId}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-xl bg-brand-50"
+                />
+              )}
+              <span className="relative">{item.label}</span>
             </Link>
           );
         })}
@@ -101,6 +110,7 @@ function SidebarContent({
           </p>
         </div>
         <div className="mt-2">
+          <ThemeToggle className="w-full text-left" />
           <LogoutButton />
         </div>
       </div>
@@ -121,6 +131,12 @@ export default function AppShell({
   const closeMenu = () => setMenuOpen(false);
   const dialogProps = useDialog(menuOpen, closeMenu);
 
+  // Pages fade in when you move between them, not on the first load.
+  const pathname = usePathname();
+  const [firstPath] = useState(pathname);
+  const [hasMoved, setHasMoved] = useState(false);
+  if (!hasMoved && pathname !== firstPath) setHasMoved(true);
+
   // An open drawer would keep blocking the page after rotating to a wide screen.
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)");
@@ -133,13 +149,15 @@ export default function AppShell({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f6f7fb] text-slate-800 md:flex">
+    <div className="min-h-screen bg-slate-50 text-slate-800 md:flex">
       <a
         href="#main-content"
-        className="sr-only z-30 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-indigo-700 focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        className="sr-only z-30 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-brand-700 focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
       >
         Skip to content
       </a>
+
+      <LiveUpdates />
 
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white md:block">
         <SidebarContent role={role} userName={userName} />
@@ -157,16 +175,18 @@ export default function AppShell({
           >
             ☰
           </button>
-          <p className="text-base font-extrabold text-slate-900">StudentOps</p>
+          <p className="text-base font-semibold text-slate-900">StudentOps</p>
         </div>
         <Avatar name={userName} />
       </header>
 
       {menuOpen && (
-        <dialog
+        <m.dialog
           {...dialogProps}
+          initial={{ x: "-100%" }}
+          animate={{ x: 0 }}
           aria-label="Menu"
-          className="m-0 h-dvh max-h-none w-72 max-w-[85vw] overflow-y-auto bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-900/50"
+          className="m-0 h-dvh max-h-none w-72 max-w-[85vw] overflow-y-auto bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-950/60"
         >
           <button
             type="button"
@@ -181,13 +201,18 @@ export default function AppShell({
             userName={userName}
             onNavigate={closeMenu}
           />
-        </dialog>
+        </m.dialog>
       )}
 
       <main id="main-content" className="min-w-0 flex-1">
-        <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-8 lg:px-10 lg:py-9">
+        <m.div
+          key={pathname}
+          initial={hasMoved ? { opacity: 0, y: 8 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-8 lg:px-10 lg:py-9"
+        >
           {children}
-        </div>
+        </m.div>
       </main>
     </div>
   );

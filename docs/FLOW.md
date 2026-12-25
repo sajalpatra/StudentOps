@@ -53,6 +53,9 @@ features are added in phases 5 to 7, when those features are built.
 | 13 | 7 | Notices and placement announcements | Students see notices for their department | Yes | Done |
 | 14 | 8 | Automated tests and logging | Tests run with one command | No | Done |
 | 15 | 8 | Docker, README and deployment | The public site works | No | Files written; Docker not run, not deployed |
+| 16 | 6 | Students turn work in; teachers grade it or send it back | Only the student and the subject's teacher can open a submitted file | Yes | Done |
+| 17 | 8 | Choose the kind of account at sign-in; teachers and placement officers register and wait for approval | A waiting account cannot sign in; no admin sign-up | Yes | Done |
+| 18 | 7 | Placement workspace and drive registration | The officer sees only students who registered | Yes | Done |
 
 Steps 3 to 13 were checked on 24 December 2026 in the local app, with the demo data
 from `npm run db:seed`. What is left is step 15: try Docker, then deploy.

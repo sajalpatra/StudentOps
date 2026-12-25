@@ -2,8 +2,10 @@
 // Only render it from a page that has already checked for the ADMIN role.
 
 import Link from "next/link";
+import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { Stagger } from "@/components/ui/motion";
 import { StatCard } from "@/components/ui/stat-card";
 import { EmptyState } from "@/components/ui/states";
 import { Table } from "@/components/ui/table";
@@ -153,6 +155,7 @@ async function getRecentActivity() {
 }
 
 export default async function Statistics() {
+  const waiting = await prisma.user.count({ where: { pendingApproval: true } });
   const [students, teachers, subjects, departments, attendance, activity] =
     await Promise.all([
       prisma.student.count({ where: activeUser }),
@@ -167,21 +170,21 @@ export default async function Statistics() {
     <>
       <PageHeader title="Statistics" description="The college at a glance." />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard label="Active students" value={students} icon="◉" />
-        <StatCard
-          label="Active teachers"
-          value={teachers}
-          icon="◎"
-          tone="sky"
-        />
-        <StatCard label="Subjects" value={subjects} icon="▤" tone="green" />
-        <StatCard
-          label="Departments"
-          value={departments}
-          icon="◇"
-          tone="amber"
-        />
+      {waiting > 0 && (
+        <Alert tone="info">
+          {waiting === 1 ? "1 account is" : `${waiting} accounts are`} waiting
+          for approval.{" "}
+          <Link href="/admin/requests" className="font-semibold underline">
+            Review
+          </Link>
+        </Alert>
+      )}
+
+      <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <StatCard label="Active students" value={students} />
+        <StatCard label="Active teachers" value={teachers} />
+        <StatCard label="Subjects" value={subjects} />
+        <StatCard label="Departments" value={departments} />
         <StatCard
           label="Overall attendance"
           value={attendance.total ? `${attendance.percentage}%` : "—"}
@@ -190,15 +193,12 @@ export default async function Statistics() {
               ? "Present marks of active students"
               : "No attendance recorded yet"
           }
-          icon="◷"
         />
         <StatCard
           label={`Students below ${ATTENDANCE_TARGET}%`}
           value={attendance.lowCount}
-          icon="!"
-          tone="red"
         />
-      </div>
+      </Stagger>
 
       <Card
         title="Lowest attendance"
@@ -206,7 +206,7 @@ export default async function Statistics() {
         actions={
           <Link
             href="/admin/students"
-            className="text-xs font-semibold text-indigo-600 hover:underline"
+            className="text-xs font-semibold text-brand-600 hover:underline"
           >
             All students
           </Link>

@@ -35,7 +35,7 @@ export function Table<T>({
               <th
                 key={column.header}
                 scope="col"
-                className="px-3 py-3 text-xs font-bold uppercase tracking-wide text-slate-500"
+                className="px-3 py-3 text-xs font-semibold text-slate-500"
               >
                 {column.header}
               </th>

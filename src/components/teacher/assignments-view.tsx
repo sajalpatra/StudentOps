@@ -135,7 +135,7 @@ export default function AssignmentsView({
                 ),
               },
               {
-                header: "Completed",
+                header: "Turned in",
                 cell: (row) => `${row.completed} of ${row.studentCount}`,
               },
               {
@@ -149,7 +149,7 @@ export default function AssignmentsView({
                         setDialog({ type: "progress", assignment: row })
                       }
                     >
-                      Progress
+                      Submissions
                     </Button>
                     <Button
                       variant="ghost"
@@ -195,7 +195,7 @@ export default function AssignmentsView({
         open={dialog?.type === "progress"}
         onClose={close}
         title={
-          dialog?.type === "progress" ? dialog.assignment.title : "Progress"
+          dialog?.type === "progress" ? dialog.assignment.title : "Submissions"
         }
       >
         {dialog?.type === "progress" && (
@@ -208,7 +208,7 @@ export default function AssignmentsView({
         title="Delete assignment?"
         message={
           dialog?.type === "delete"
-            ? `"${dialog.assignment.title}" and all student progress on it will be removed.`
+            ? `"${dialog.assignment.title}" and all submitted work and grades will be removed.`
             : ""
         }
         confirmLabel="Delete"

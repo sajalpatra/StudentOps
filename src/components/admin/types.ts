@@ -77,4 +77,8 @@ export type Placement = {
   departmentCodes: string[];
   deadline: string;
   applyUrl: string | null;
+  /** Number of students at each step, by their own report. */
+  tracking: Record<string, number>;
+  /** Students who registered for the drive. */
+  registered: number;
 };

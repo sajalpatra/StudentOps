@@ -70,6 +70,12 @@ export type AssignmentProgress = {
     name: string;
     status: TaskStatus;
     completedAt: string | null;
+    submissionId: string | null;
+    answer: string | null;
+    fileName: string | null;
+    fileSize: number | null;
+    grade: number | null;
+    feedback: string | null;
   }[];
 };
 

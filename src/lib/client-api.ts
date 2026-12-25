@@ -27,7 +27,7 @@ export function errorMessage(error: unknown): string {
 
 type Options = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  /** Sent as JSON. */
+  /** Sent as JSON, or as an upload when it is FormData. */
   body?: unknown;
   signal?: AbortSignal;
 };
@@ -40,7 +40,8 @@ export async function apiFetch<T>(
   url: string,
   { method = "GET", body, signal }: Options = {},
 ): Promise<T> {
-  const hasBody = body !== undefined;
+  const isUpload = body instanceof FormData;
+  const hasBody = body !== undefined && !isUpload;
   let response: Response;
 
   try {
@@ -50,7 +51,8 @@ export async function apiFetch<T>(
       credentials: "same-origin",
       cache: "no-store",
       headers: hasBody ? { "Content-Type": "application/json" } : undefined,
-      body: hasBody ? JSON.stringify(body) : undefined,
+      // The browser sets the upload's Content-Type itself.
+      body: isUpload ? body : hasBody ? JSON.stringify(body) : undefined,
     });
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -86,12 +88,19 @@ type Result<T> = {
   error: string | null;
 };
 
+/** The window event that means something was saved (see LiveUpdates). */
+export const LIVE_CHANGE = "studentops:change";
+
 /**
  * Loads a GET API. Pass null to wait (e.g. until a subject is chosen).
  * reload() keeps the old data on screen while fetching, so show a spinner only
- * when loading && !data.
+ * when loading && !data. It also reloads on its own when something is saved
+ * anywhere, unless pauseLive() says the screen has unsaved input to protect.
  */
-export function useApi<T>(url: string | null) {
+export function useApi<T>(
+  url: string | null,
+  { pauseLive }: { pauseLive?: () => boolean } = {},
+) {
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<Result<T> | null>(null);
 
@@ -122,6 +131,15 @@ export function useApi<T>(url: string | null) {
   const current = result?.url === url ? result : null;
   const loading = url !== null && current?.version !== version;
   const reload = useCallback(() => setVersion((value) => value + 1), []);
+
+  useEffect(() => {
+    const update = () => {
+      if (!pauseLive?.()) reload();
+    };
+    window.addEventListener(LIVE_CHANGE, update);
+
+    return () => window.removeEventListener(LIVE_CHANGE, update);
+  }, [pauseLive, reload]);
 
   return {
     data: current?.data ?? null,

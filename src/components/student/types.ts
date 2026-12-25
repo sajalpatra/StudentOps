@@ -1,9 +1,13 @@
 // What the /api/student/* routes return. Dates arrive as ISO strings.
 
-import type { AttendanceStatus, TaskStatus } from "@prisma/client";
+import type {
+  ApplicationStatus,
+  AttendanceStatus,
+  TaskStatus,
+} from "@prisma/client";
 import type { AttendanceSummary } from "@/lib/attendance";
 
-export type { AttendanceStatus, TaskStatus };
+export type { ApplicationStatus, AttendanceStatus, TaskStatus };
 
 export type AttendanceTotals = AttendanceSummary & {
   /** Classes to attend in a row to reach the target. 0 when already there. */
@@ -46,6 +50,13 @@ export type AssignmentItem = {
   status: TaskStatus;
   overdue: boolean;
   completedLate: boolean;
+  submissionId: string | null;
+  answer: string | null;
+  fileName: string | null;
+  fileSize: number | null;
+  /** Out of 100. Null until the teacher grades it. */
+  grade: number | null;
+  feedback: string | null;
 };
 
 export type TaskItem = {
@@ -77,6 +88,11 @@ export type PlacementItem = {
   deadline: string;
   closed: boolean;
   semesterEligible: boolean;
+  /** Where this student says they are. Null when they are not tracking it. */
+  applicationStatus: ApplicationStatus | null;
+  /** Registered through the college, so the placement cell can see them. */
+  registered: boolean;
+  result: "SHORTLISTED" | "SELECTED" | "REJECTED" | null;
   /** Only ever an http or https address. */
   applyUrl: string | null;
 };
@@ -89,6 +105,7 @@ export type ProfileData = {
   departmentName: string | null;
   batch: string;
   semester: number;
+  emailAlerts: boolean;
 };
 
 export type DashboardData = {

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import ThemeToggle from "@/components/theme-toggle";
+import { Rise } from "@/components/ui/motion";
 
 const FEATURES = [
   "Attendance for every subject at a glance",
@@ -14,14 +16,14 @@ function Brand({ light = false }: { light?: boolean }) {
     <Link href="/" className="inline-flex items-center gap-3">
       <span
         aria-hidden="true"
-        className={`flex h-11 w-11 items-center justify-center rounded-xl text-xl font-black ${
-          light ? "bg-white text-indigo-700" : "bg-indigo-600 text-white"
+        className={`flex h-11 w-11 items-center justify-center rounded-xl text-xl font-semibold ${
+          light ? "bg-white text-brand-700" : "bg-brand-600 text-white"
         }`}
       >
         S
       </span>
       <span
-        className={`text-xl font-extrabold ${light ? "text-white" : "text-slate-900"}`}
+        className={`text-xl font-semibold ${light ? "text-white" : "text-slate-900"}`}
       >
         StudentOps
       </span>
@@ -44,40 +46,40 @@ export default function AuthShell({
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8 sm:py-10">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60 lg:grid-cols-[2fr_3fr]">
-        <div className="hidden flex-col justify-between bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-950 p-10 text-white lg:flex">
+      <Rise className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[2fr_3fr]">
+        <div className="hidden flex-col justify-between bg-brand-900 p-10 text-white lg:flex">
           <div>
             <Brand light />
           </div>
 
           <div className="py-12">
-            <p className="text-3xl font-extrabold leading-tight">
-              Make every semester count.
+            <p className="text-3xl font-semibold leading-tight">
+              College academics in one place.
             </p>
-            <ul className="mt-6 space-y-3 text-sm leading-6 text-indigo-100">
+            <ul className="mt-6 space-y-3 text-sm leading-6 text-white/80">
               {FEATURES.map((feature) => (
-                <li key={feature} className="flex gap-3">
-                  <span aria-hidden="true">✓</span>
-                  {feature}
-                </li>
+                <li key={feature}>{feature}</li>
               ))}
             </ul>
           </div>
 
-          <p className="text-xs text-indigo-200/70">
-            Learn smarter. Stay organised. Grow faster.
+          <p className="text-xs text-white/60">
+            For students, teachers, the placement cell and admins.
           </p>
         </div>
 
         <section className="min-w-0 p-6 sm:p-10">
-          <div className="lg:hidden">
-            <Brand />
+          <div className="flex items-center justify-between gap-3 lg:justify-end">
+            <div className="lg:hidden">
+              <Brand />
+            </div>
+            <ThemeToggle />
           </div>
 
-          <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-indigo-600 lg:mt-0">
+          <p className="mt-8 text-sm font-semibold text-brand-600 lg:mt-0">
             {eyebrow}
           </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">
             {title}
           </h1>
           <p className="mt-2 text-sm text-slate-500">{description}</p>
@@ -86,7 +88,7 @@ export default function AuthShell({
 
           <p className="mt-6 text-center text-sm text-slate-500">{footer}</p>
         </section>
-      </div>
+      </Rise>
     </main>
   );
 }

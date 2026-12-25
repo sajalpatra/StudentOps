@@ -10,7 +10,6 @@ const { createWorld, day } = require("./helpers/world.cjs");
 
 const tasks = load("app/api/student/tasks/route");
 const task = load("app/api/student/tasks/[id]/route");
-const progress = load("app/api/student/assignments/[id]/route");
 const notices = load("app/api/student/notices/route");
 const placements = load("app/api/student/placements/route");
 const roster = load("app/api/teacher/attendance/route");
@@ -73,21 +72,6 @@ test("a studentId sent by the browser is ignored", async () => {
 
   assert.equal(response.status, 201);
   assert.equal(db.task.at(-1).studentId, "st-bina");
-});
-
-test("a student can only report progress on an enrolled subject's assignment", async () => {
-  signIn("asha");
-  const body = { status: "COMPLETED" };
-
-  await refused(progress.PUT, { method: "PUT", params: { id: "s2-work" }, body });
-
-  const own = await call(progress.PUT, {
-    method: "PUT",
-    params: { id: "s1-work" },
-    body,
-  });
-  assert.equal(own.status, 200);
-  assert.equal(db.assignmentSubmission[0].studentId, "st-asha");
 });
 
 test("a student sees only college-wide and own-department notices and placements", async () => {
@@ -171,4 +155,25 @@ test("an admin cannot delete a subject that has academic records", async () => {
 
   // s1 has an assignment.
   await refused(subject.DELETE, { method: "DELETE", params: { id: "s1" } }, 409);
+});
+
+test("classmates shows names and shared subjects, and nothing else", async () => {
+  const classmates = load("app/api/student/classmates/route");
+  insert("enrollment", { studentId: "st-bina", subjectId: "s1" });
+  signIn("asha");
+
+  const { status, body } = await call(classmates.GET);
+
+  assert.equal(status, 200);
+  // Bina shares s1. Her other subject, s2, and Asha herself are not listed.
+  assert.deepEqual(body.classmates, [{ name: "bina", subjects: ["s1"] }]);
+    const text = JSON.stringify(body);
+  assert.ok(!text.includes("@") && !/rollNumber|password|email/.test(text), text);
+});
+
+test("classmates is for students only", async () => {
+  const classmates = load("app/api/student/classmates/route");
+
+  signIn("teacher1");
+  assert.equal((await call(classmates.GET)).status, 403);
 });
