@@ -279,15 +279,27 @@ export default function PlacementManager() {
         {viewing && <Applicants placementId={viewing.id} />}
       </Modal>
 
-      {deleting && (
+      {deleting && deleting.registered === 0 && (
         <ConfirmAction
           title="Delete placement?"
-          message={`"${deleting.company} - ${deleting.role}" will be removed.`}
+          message={`"${deleting.company} - ${deleting.role}" will be removed, along with any notes students made while tracking it. This cannot be undone.`}
           confirmLabel="Delete"
           onConfirm={() => remove(deleting)}
           onClose={() => setDeleting(null)}
         />
       )}
+
+      <Modal
+        open={deleting !== null && deleting.registered > 0}
+        onClose={() => setDeleting(null)}
+        title="This drive cannot be deleted"
+      >
+        <p className="text-sm text-slate-600">
+          {deleting?.registered} student(s) registered for it, and their
+          registrations and results would be lost. To close it early, edit it and
+          choose a deadline that has passed.
+        </p>
+      </Modal>
     </>
   );
 }

@@ -26,3 +26,13 @@ export async function requireStudent(user: SessionUser) {
 
   return student;
 }
+
+/** Everyone enrolled in a subject, e.g. to tell only them about a change. */
+export async function enrolledStudentIds(subjectId: string) {
+  const enrollments = await prisma.enrollment.findMany({
+    where: { subjectId },
+    select: { studentId: true },
+  });
+
+  return enrollments.map((enrollment) => enrollment.studentId);
+}

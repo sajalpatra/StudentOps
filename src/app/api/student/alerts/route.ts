@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseBody, route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
+import { requireStudent } from "@/lib/student";
 
 const bodySchema = z.object({ enabled: z.boolean() });
 
@@ -12,6 +14,7 @@ export const PATCH = route(async (request) => {
   if (denied) return denied;
 
   const { enabled } = await parseBody(request, bodySchema);
+  const student = await requireStudent(user);
 
   await prisma.user.update({
     where: { id: user.id },
@@ -19,5 +22,6 @@ export const PATCH = route(async (request) => {
     select: { id: true },
   });
 
+  onlyStudents(request, [student.id]);
   return NextResponse.json({ success: true });
 });

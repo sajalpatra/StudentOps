@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ApiError, idSchema, parseBody, parseParams, route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
 import { requireTeacher } from "@/lib/teacher";
 
@@ -58,6 +59,7 @@ export const PUT = route<{ id: string; studentId: string }>(
       throw new ApiError(409, "This student has not turned the work in.");
     }
 
+    onlyStudents(request, [studentId]);
     return NextResponse.json({ success: true });
   },
 );

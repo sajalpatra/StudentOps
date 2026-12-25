@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ApiError, idSchema, parseBody, route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
+import { enrolledStudentIds } from "@/lib/student";
 import { groupSchema, requireSubject } from "./_schema";
 
 // Either one student, or everyone in a department and semester. Here the admin
@@ -61,6 +63,7 @@ export const POST = route<{ id: string }>(async (request, context) => {
     skipDuplicates: true,
   });
 
+  onlyStudents(request, await enrolledStudentIds(subject.id));
   return NextResponse.json({ matched: students.length, added: count });
 });
 
@@ -72,6 +75,8 @@ export const DELETE = route<{ id: string }>(async (request, context) => {
   const subject = await requireSubject(context.params);
   const group = await parseBody(request, groupSchema);
 
+  // Read first, so the students who are removed hear about it too.
+  onlyStudents(request, await enrolledStudentIds(subject.id));
   const { count } = await prisma.enrollment.deleteMany({
     where: { subjectId: subject.id, student: group },
   });

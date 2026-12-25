@@ -215,9 +215,12 @@ A few rules the code relies on:
   because bcrypt would silently cut them.
 - Writes from another website are refused by checking the `Origin` header.
 - Sign-in allows 5 tries per email and 30 per IP address in 15 minutes.
-- Public registration can only create students.
-- Users are deactivated, not deleted, and a subject with attendance or assignments
-  cannot be deleted.
+- Students can use their account at once. Teachers and placement officers who register
+  wait for an admin, and nobody can register as an admin.
+- Users are deactivated, not deleted. A subject with attendance or assignments, or a
+  placement drive with registered students, cannot be deleted.
+- Request bodies are limited while they are read (256 KB, or 5 MB for a file), so a
+  huge request cannot fill the server's memory.
 - Unexpected errors are logged on the server; the browser gets a general message.
 
 ## Known limitations
@@ -245,7 +248,8 @@ A few rules the code relies on:
 
 **Live updates**
 
-- Open screens refresh by themselves when anything is saved. This works with a
+- Open screens refresh by themselves when something they show is saved (the list is in
+  `src/lib/live-topics.ts`). This works with a
   single server; running several copies would need a shared channel.
 - Changes made straight in the database appear after a page refresh.
 

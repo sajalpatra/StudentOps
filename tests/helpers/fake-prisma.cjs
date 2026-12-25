@@ -351,7 +351,7 @@ const prisma = {
     queue = result.catch(() => {});
     return result;
   },
-  // Only the "lock this department or batch" queries in lib/academics.
+  // Only the "lock this row" queries in lib/academics and lib/placements.
   async $queryRaw(strings, value) {
     const sql = strings.join("?");
     const table = /FROM "(\w+)"/.exec(sql)[1].toLowerCase();

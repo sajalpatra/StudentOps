@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { assertNotPast, assignmentSchema } from "./schema";
 import { idSchema, parseBody, route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
+import { enrolledStudentIds } from "@/lib/student";
 import { requireOwnSubject, requireTeacher } from "@/lib/teacher";
 
 const createSchema = assignmentSchema.extend({ subjectId: idSchema });
@@ -71,5 +73,6 @@ export const POST = route(async (request) => {
     select: { id: true },
   });
 
+  onlyStudents(request, await enrolledStudentIds(data.subjectId));
   return NextResponse.json({ assignment }, { status: 201 });
 });

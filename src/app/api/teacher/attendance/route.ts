@@ -5,6 +5,7 @@ import { dateSchema, periodSchema, recordsSchema } from "./schema";
 import { enrolledStudentWhere } from "@/components/teacher/queries";
 import { ApiError, idSchema, parseBody, parseQuery, route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
 import { requireOwnSubject, requireTeacher } from "@/lib/teacher";
 
@@ -116,6 +117,7 @@ export const POST = route(async (request) => {
       return session;
     });
 
+    onlyStudents(request, [...enrolledIds]);
     return NextResponse.json({ session }, { status: 201 });
   } catch (error) {
     // The unique key (subject, date, period) also covers two saves at once.

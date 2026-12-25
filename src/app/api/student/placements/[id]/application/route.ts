@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ApiError, idSchema, parseBody, parseParams, route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
 import { requireStudent } from "@/lib/student";
 import { placementVisibilityWhere } from "@/lib/visibility";
@@ -41,10 +42,11 @@ export const PUT = route<{ id: string }>(async (request, { params }) => {
     select: { id: true },
   });
 
+  onlyStudents(request, [student.id]);
   return NextResponse.json({ success: true });
 });
 
-export const DELETE = route<{ id: string }>(async (_request, { params }) => {
+export const DELETE = route<{ id: string }>(async (request, { params }) => {
   const { user, denied } = await authorize("STUDENT");
   if (denied) return denied;
 
@@ -67,5 +69,6 @@ export const DELETE = route<{ id: string }>(async (_request, { params }) => {
     where: { studentId: student.id, placementId: id },
   });
 
+  onlyStudents(request, [student.id]);
   return NextResponse.json({ success: true });
 });

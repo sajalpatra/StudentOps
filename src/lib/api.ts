@@ -5,8 +5,9 @@ import { Prisma } from "@prisma/client";
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { announceChange } from "@/lib/live";
+import { announceSave } from "@/lib/live";
 import { logger } from "@/lib/logger";
+import { readBody } from "@/lib/read-body";
 
 export type FieldErrors = Record<string, string[] | undefined>;
 
@@ -42,14 +43,20 @@ function validate<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
   return result.data;
 }
 
+// Far more than any form needs: attendance for 500 students is about 40 KB.
+const MAX_JSON_BYTES = 256 * 1024;
+
 export async function parseBody<S extends z.ZodType>(
   request: Request,
   schema: S,
 ): Promise<z.output<S>> {
+  const bytes = await readBody(request, MAX_JSON_BYTES);
+  if (!bytes) throw new ApiError(413, "The request is too large.");
+
   let body: unknown;
 
   try {
-    body = await request.json();
+    body = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     throw new ApiError(400, "Invalid JSON request body.");
   }
@@ -76,17 +83,6 @@ export async function parseParams<S extends z.ZodType>(
 }
 
 const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
-
-// Signing in or out changes nothing that other screens show.
-const SESSION_ONLY = /^\/api\/auth\/(login|logout|google)/;
-
-function changesData(request: Request, response: Response) {
-  return (
-    !SAFE_METHODS.includes(request.method) &&
-    response.ok &&
-    !SESSION_ONLY.test(new URL(request.url).pathname)
-  );
-}
 
 // CSRF protection. Browsers send Origin with every cross-site write, so a
 // missing Origin means a non-browser client, which has no cookie to abuse.
@@ -152,7 +148,9 @@ export function route<P = Record<string, string>>(
     try {
       assertSameOrigin(request);
       const response = await handler(request, context);
-      if (changesData(request, response)) announceChange();
+      if (response.ok && !SAFE_METHODS.includes(request.method)) {
+        announceSave(request);
+      }
 
       return response;
     } catch (error) {

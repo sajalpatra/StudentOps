@@ -6,6 +6,8 @@ import { z } from "zod";
 import { ApiError, idSchema, parseParams, route } from "@/lib/api";
 import { isPastDay } from "@/lib/dates";
 import { authorize } from "@/lib/guards";
+import { holdPlacement } from "@/lib/placements";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
 import { requireStudent } from "@/lib/student";
 import { placementVisibilityWhere } from "@/lib/visibility";
@@ -36,7 +38,7 @@ async function findOpenDrive(
   return placement;
 }
 
-export const PUT = route<{ id: string }>(async (_request, context) => {
+export const PUT = route<{ id: string }>(async (request, context) => {
   const { user, denied } = await authorize("STUDENT");
   if (denied) return denied;
 
@@ -52,25 +54,34 @@ export const PUT = route<{ id: string }>(async (_request, context) => {
   }
 
   const current = placement.applications[0];
-  await prisma.placementApplication.upsert({
-    where: { studentId_placementId: { studentId: student.id, placementId: id } },
-    create: {
-      studentId: student.id,
-      placementId: id,
-      status: "APPLIED",
-      registeredAt: new Date(),
-    },
-    update: {
-      registeredAt: current?.registeredAt ?? new Date(),
-      status: current?.status === "INTERESTED" ? "APPLIED" : undefined,
-    },
-    select: { id: true },
+  await prisma.$transaction(async (tx) => {
+    if (!(await holdPlacement(tx, id))) {
+      throw new ApiError(404, "Placement not found.");
+    }
+
+    await tx.placementApplication.upsert({
+      where: {
+        studentId_placementId: { studentId: student.id, placementId: id },
+      },
+      create: {
+        studentId: student.id,
+        placementId: id,
+        status: "APPLIED",
+        registeredAt: new Date(),
+      },
+      update: {
+        registeredAt: current?.registeredAt ?? new Date(),
+        status: current?.status === "INTERESTED" ? "APPLIED" : undefined,
+      },
+      select: { id: true },
+    });
   });
 
+  onlyStudents(request, [student.id]);
   return NextResponse.json({ success: true });
 });
 
-export const DELETE = route<{ id: string }>(async (_request, context) => {
+export const DELETE = route<{ id: string }>(async (request, context) => {
   const { user, denied } = await authorize("STUDENT");
   if (denied) return denied;
 
@@ -87,5 +98,6 @@ export const DELETE = route<{ id: string }>(async (_request, context) => {
     data: { registeredAt: null },
   });
 
+  onlyStudents(request, [student.id]);
   return NextResponse.json({ success: true });
 });

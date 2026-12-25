@@ -1,6 +1,7 @@
 // Browser-side helpers for calling our APIs from client components.
 
 import { useCallback, useEffect, useState } from "react";
+import { screenAffected, type Topics } from "@/lib/live-topics";
 
 export class ClientApiError extends Error {
   readonly status: number;
@@ -90,12 +91,14 @@ type Result<T> = {
 
 /** The window event that means something was saved (see LiveUpdates). */
 export const LIVE_CHANGE = "studentops:change";
+export type LiveChangeEvent = CustomEvent<Topics>;
 
 /**
  * Loads a GET API. Pass null to wait (e.g. until a subject is chosen).
  * reload() keeps the old data on screen while fetching, so show a spinner only
- * when loading && !data. It also reloads on its own when something is saved
- * anywhere, unless pauseLive() says the screen has unsaved input to protect.
+ * when loading && !data. It also reloads on its own when something it shows is
+ * saved anywhere (see lib/live-topics), unless pauseLive() says the screen has
+ * unsaved input to protect.
  */
 export function useApi<T>(
   url: string | null,
@@ -133,13 +136,16 @@ export function useApi<T>(
   const reload = useCallback(() => setVersion((value) => value + 1), []);
 
   useEffect(() => {
-    const update = () => {
-      if (!pauseLive?.()) reload();
+    if (url === null) return;
+
+    const update = (event: Event) => {
+      const topics = (event as LiveChangeEvent).detail;
+      if (screenAffected(url, topics) && !pauseLive?.()) reload();
     };
     window.addEventListener(LIVE_CHANGE, update);
 
     return () => window.removeEventListener(LIVE_CHANGE, update);
-  }, [pauseLive, reload]);
+  }, [url, pauseLive, reload]);
 
   return {
     data: current?.data ?? null,

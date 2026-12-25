@@ -5,7 +5,9 @@ import { enrolledStudentWhere } from "@/components/teacher/queries";
 import { ApiError, idSchema, parseBody, parseParams, route } from "@/lib/api";
 import { toDateOnly } from "@/lib/dates";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
+import { enrolledStudentIds } from "@/lib/student";
 import { requireTeacher } from "@/lib/teacher";
 
 const paramsSchema = z.object({ id: idSchema });
@@ -98,20 +100,23 @@ export const PATCH = route<{ id: string }>(async (request, context) => {
     select: { id: true },
   });
 
+  onlyStudents(request, await enrolledStudentIds(current.subjectId));
   return NextResponse.json({ success: true });
 });
 
-export const DELETE = route<{ id: string }>(async (_request, context) => {
+export const DELETE = route<{ id: string }>(async (request, context) => {
   const { user, denied } = await authorize("TEACHER");
   if (denied) return denied;
 
   const { id } = await parseParams(context.params, paramsSchema);
   const teacher = await requireTeacher(user);
+  const { subjectId } = await findOwnAssignment(teacher.id, id);
 
   const { count } = await prisma.assignment.deleteMany({
     where: { id, subject: { teacherId: teacher.id } },
   });
   if (count === 0) throw new ApiError(404, "Assignment not found.");
 
+  onlyStudents(request, await enrolledStudentIds(subjectId));
   return NextResponse.json({ success: true });
 });

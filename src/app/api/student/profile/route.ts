@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ProfileData } from "@/components/student/types";
 import { parseBody, route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
 import { requireStudent } from "@/lib/student";
 
@@ -50,11 +51,14 @@ export const PATCH = route(async (request) => {
 
   const { name } = await parseBody(request, updateSchema);
 
+  const student = await requireStudent(user);
+
   await prisma.user.update({
     where: { id: user.id },
     data: { name },
     select: { id: true },
   });
 
+  onlyStudents(request, [student.id]);
   return NextResponse.json({ success: true });
 });

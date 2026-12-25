@@ -15,6 +15,7 @@ const decide = load("app/api/admin/requests/[id]/route");
 const officer = load("app/api/admin/officers/[id]/route");
 const teachers = load("app/api/admin/teachers/route");
 const drives = load("app/api/admin/placements/route");
+const drive = load("app/api/admin/placements/[id]/route");
 const applicants = load("app/api/admin/placements/[id]/registrations/route");
 const verdict = load("app/api/admin/placements/[id]/registrations/[studentId]/route");
 const registration = load("app/api/student/placements/[id]/registration/route");
@@ -156,6 +157,32 @@ test("the officer sees only students who registered", async () => {
   assert.deepEqual([mine.registered, mine.result], [true, "SELECTED"]);
   const gone = await call(registration.DELETE, { method: "DELETE", params: { id: "acme" } });
   assert.equal(gone.status, 409);
+});
+
+test("a drive with registrations cannot be deleted", async () => {
+  addOfficer();
+  addDrive("acme");
+  const remove = () =>
+    call(drive.DELETE, { method: "DELETE", params: { id: "acme" } });
+  const register = (method) =>
+    call(registration[method], { method, params: { id: "acme" } });
+
+  signIn("asha");
+  assert.equal((await register("PUT")).status, 200);
+  signIn("officer");
+  assert.equal((await remove()).status, 409);
+  assert.equal(db.placement.length, 1);
+  assert.equal(db.placementApplication.length, 1);
+
+  // Withdrawn, so nothing is lost any more.
+  signIn("asha");
+  assert.equal((await register("DELETE")).status, 200);
+  signIn("officer");
+  assert.equal((await remove()).status, 200);
+  assert.equal((await remove()).status, 404);
+
+  signIn("asha");
+  assert.equal((await register("PUT")).status, 404);
 });
 
 test("registration follows the drive's rules and can be withdrawn", async () => {

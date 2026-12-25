@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { parseBody, route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
 import { requireStudent } from "@/lib/student";
 import { taskSelect, toTaskItem } from "../_lib/data";
@@ -32,5 +33,6 @@ export const POST = route(async (request) => {
     select: taskSelect,
   });
 
+  onlyStudents(request, [student.id]);
   return NextResponse.json({ task: toTaskItem(task) }, { status: 201 });
 });

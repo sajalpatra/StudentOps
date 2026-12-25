@@ -5,6 +5,7 @@ import { recordsSchema } from "../../schema";
 import { enrolledStudentWhere } from "@/components/teacher/queries";
 import { ApiError, idSchema, parseBody, parseParams, route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
 import { requireTeacher } from "@/lib/teacher";
 
@@ -104,5 +105,9 @@ export const PUT = route<{ id: string }>(async (request, context) => {
     });
   });
 
+  onlyStudents(
+    request,
+    records.map((record) => record.studentId),
+  );
   return NextResponse.json({ version: version + 1 });
 });

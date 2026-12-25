@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ApiError, idSchema, parseBody, parseParams, route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
+import { onlyStudents } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
 import { requireStudent } from "@/lib/student";
 import { taskSchema } from "../_schema";
@@ -28,10 +29,11 @@ export const PATCH = route<{ id: string }>(async (request, context) => {
   });
   if (count === 0) throw new ApiError(404, "Task not found.");
 
+  onlyStudents(request, [student.id]);
   return NextResponse.json({ success: true });
 });
 
-export const DELETE = route<{ id: string }>(async (_request, context) => {
+export const DELETE = route<{ id: string }>(async (request, context) => {
   const { user, denied } = await authorize("STUDENT");
   if (denied) return denied;
 
@@ -43,5 +45,6 @@ export const DELETE = route<{ id: string }>(async (_request, context) => {
   });
   if (count === 0) throw new ApiError(404, "Task not found.");
 
+  onlyStudents(request, [student.id]);
   return NextResponse.json({ success: true });
 });

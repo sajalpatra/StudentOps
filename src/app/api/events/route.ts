@@ -3,7 +3,8 @@
 
 import { route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
-import { onChange } from "@/lib/live";
+import { onChange, type Change } from "@/lib/live";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +14,20 @@ const PING_MS = 25_000;
 const LIFETIME_MS = 5 * 60_000;
 
 export const GET = route(async (request) => {
-  const { denied } = await authorize();
+  const { user, denied } = await authorize();
   if (denied) return denied;
+
+  const student =
+    user.role === "STUDENT"
+      ? await prisma.student.findUnique({
+          where: { userId: user.id },
+          select: { id: true },
+        })
+      : null;
+  const concerns = ({ studentIds }: Change) =>
+    user.role !== "STUDENT" ||
+    !studentIds ||
+    (student !== null && studentIds.includes(student.id));
 
   const encoder = new TextEncoder();
   let stop = () => {};
@@ -22,7 +35,11 @@ export const GET = route(async (request) => {
   const stream = new ReadableStream({
     start(controller) {
       const send = (text: string) => controller.enqueue(encoder.encode(text));
-      const unsubscribe = onChange(() => send("data: changed\n\n"));
+      const unsubscribe = onChange((change) => {
+        if (concerns(change)) {
+          send(`data: ${JSON.stringify(change.topics)}\n\n`);
+        }
+      });
       const ping = setInterval(() => send(": ping\n\n"), PING_MS);
       const expire = setTimeout(() => {
         stop();
