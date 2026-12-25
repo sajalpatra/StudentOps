@@ -150,6 +150,7 @@ not trusted, because registration does not verify addresses.
 |---|---|
 | `npm run dev` | Development server |
 | `npm test` | Automated tests (no database needed) |
+| `npm run test:db` | Tests on a real PostgreSQL; see below |
 | `npm run lint` | ESLint |
 | `npx tsc --noEmit` | Type check |
 | `npm run build` | Production build |
@@ -160,6 +161,21 @@ not trusted, because registration does not verify addresses.
 
 The build copies your `.env` into `.next/standalone`, so do not copy that folder to
 another computer.
+
+GitHub runs all of these on every push (`.github/workflows/checks.yml`).
+
+`npm run test:db` **empties its database**. It ignores `.env`, and refuses any database
+whose name does not end in `_test`. To run it, with Docker Desktop open:
+
+```powershell
+docker run -d --rm --name studentops-db-test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=studentops_test -p 127.0.0.1:5433:5432 postgres:17-alpine
+$env:DATABASE_URL = $env:TEST_DATABASE_URL = "postgresql://postgres:test@localhost:5433/studentops_test"
+npx prisma migrate deploy
+npm run test:db
+docker stop studentops-db-test
+```
+
+Close that PowerShell window afterwards, so that nothing else uses the test database.
 
 ## Run with Docker
 
@@ -280,8 +296,9 @@ A few rules the code relies on:
 
 **Testing**
 
-- The tests use a stand-in for the database, so they do not check SQL, row locks or
-  real simultaneous requests.
+- `npm test` uses a stand-in for the database. SQL, row locks and simultaneous requests
+  are checked by `npm run test:db`.
+- Nothing clicks through the screens automatically.
 - There are no browser tests.
 - The Docker files have not been run yet.
 

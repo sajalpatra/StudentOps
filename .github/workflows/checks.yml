@@ -1,0 +1,111 @@
+# Runs on every push. The passwords here belong to databases that exist only
+# while a job runs, so they are not secrets.
+name: Checks
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Mondays, 09:00 in India: finds packages that became unsafe meanwhile.
+    - cron: "30 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Lint, types, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      # The build insists on a URL but does not connect.
+      DATABASE_URL: postgresql://build:build@localhost:5432/build
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      # After the build, which writes the type files Next.js adds.
+      - run: npx tsc --noEmit
+
+  database:
+    name: Tests on a real database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: studentops_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d studentops_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:test@localhost:5432/studentops_test
+      TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/studentops_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - name: The migrations match schema.prisma
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - run: npm run test:db
+
+  docker:
+    name: Docker setup starts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Make throwaway settings
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "AUTH_SECRET=$(openssl rand -hex 32)"
+            echo "ADMIN_EMAIL=admin@example.test"
+            echo "ADMIN_PASSWORD=$(openssl rand -hex 16)"
+          } > .env
+      - run: docker compose up --build --detach --wait --wait-timeout 120 app
+      - run: docker compose run --rm --no-deps migrate npm run create-admin
+      - run: curl --fail --silent --show-error http://localhost:3000/api/health
+      - name: Show what the containers said
+        if: failure()
+        run: docker compose logs
+
+  packages:
+    name: No known unsafe packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high
