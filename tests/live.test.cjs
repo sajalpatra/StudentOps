@@ -9,7 +9,7 @@ const path = require("node:path");
 const { call, load, signIn, signOut } = require("./helpers/setup.cjs");
 const { createWorld, PASSWORD } = require("./helpers/world.cjs");
 
-const { onChange } = load("lib/live");
+const { closeLiveConnections, onChange } = load("lib/live");
 const { isListed, pageAffected, savedTopics, screenAffected } =
   load("lib/live-topics");
 const events = load("app/api/events/route");
@@ -93,6 +93,16 @@ test("only a signed-in user can listen, and hears what changed", async (t) => {
   assert.equal((await save()).status, 200);
 });
 
+test("live connections end when the server stops", async (t) => {
+  const asha = await listen(t, "asha");
+  closeLiveConnections();
+  assert.equal(await asha.read(), "", "still open");
+
+  // One that is already closed must not break the others.
+  closeLiveConnections();
+  assert.equal((await save()).status, 200);
+});
+
 test("students hear only about changes that concern them", async (t) => {
   const asha = await listen(t, "asha");
   const bina = await listen(t, "bina");
@@ -148,7 +158,7 @@ test("every API is listed in lib/live-topics", () => {
   assert.ok(routes.length > 40);
 
   // Not loaded by a screen that stays open.
-  const notScreens = /^\/api\/(auth|events|submissions)\b/;
+  const notScreens = /^\/api\/(auth|events|health|submissions)\b/;
 
   for (const file of routes) {
     const code = fs.readFileSync(path.join(root, file), "utf8");

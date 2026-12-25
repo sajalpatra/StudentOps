@@ -181,6 +181,8 @@ docker compose run --rm migrate npm run create-admin
   `Secure` in production, so on any other address it needs HTTPS.
 - The app listens on this computer only. To put it online, add an HTTPS reverse proxy
   that keeps the `Host` header and sets `x-forwarded-for`.
+- `GET /api/health` answers 200 while the app can reach the database, and 503 if not.
+  Docker checks it every 30 seconds; an uptime monitor can use it too.
 - The data stays in the `db-data` volume. PostgreSQL reads `POSTGRES_PASSWORD` only
   when that volume is first created.
 - The demo data script does not run here, by design.

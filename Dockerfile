@@ -24,7 +24,14 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npm run build
 # Git does not keep empty folders, so "public" may be missing.
 RUN mkdir -p public
 
-FROM builder AS migrator
+# Only what the Prisma CLI and the admin script need, not the whole build.
+FROM base AS migrator
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY prisma7.config.ts ./
+COPY prisma ./prisma
+COPY scripts/create-admin.cjs ./scripts/
+RUN npx prisma generate
 USER node
 CMD ["npx", "prisma", "migrate", "deploy"]
 
@@ -36,4 +43,7 @@ COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
 USER node
 EXPOSE 3000
+# The image has no curl, so Node asks. See src/app/api/health.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["node", "server.js"]

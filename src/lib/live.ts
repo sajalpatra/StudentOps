@@ -16,8 +16,34 @@ export type Change = {
 type Listener = (change: Change) => void;
 
 // On globalThis, so every route shares one list even if modules are loaded twice.
-const store = globalThis as unknown as { liveListeners?: Set<Listener> };
+const store = globalThis as unknown as {
+  liveListeners?: Set<Listener>;
+  liveConnections?: Set<() => void>;
+};
 const listeners = (store.liveListeners ??= new Set<Listener>());
+
+/** Ends every live connection. The browsers connect again after 3 seconds. */
+export function closeLiveConnections() {
+  for (const close of store.liveConnections ?? []) close();
+}
+
+if (!store.liveConnections) {
+  store.liveConnections = new Set();
+  // The server waits for open connections before it stops, and these would never
+  // end by themselves. Next.js does the rest of the shutdown.
+  if (process.env.NODE_ENV === "production") {
+    process.once("SIGTERM", closeLiveConnections);
+  }
+}
+
+/** Call with a function that ends one connection. Returns how to forget it. */
+export function trackConnection(close: () => void): () => void {
+  store.liveConnections?.add(close);
+
+  return () => {
+    store.liveConnections?.delete(close);
+  };
+}
 
 export function onChange(listener: Listener): () => void {
   listeners.add(listener);

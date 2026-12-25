@@ -3,7 +3,7 @@
 
 import { route } from "@/lib/api";
 import { authorize } from "@/lib/guards";
-import { onChange, type Change } from "@/lib/live";
+import { onChange, trackConnection, type Change } from "@/lib/live";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -41,13 +41,16 @@ export const GET = route(async (request) => {
         }
       });
       const ping = setInterval(() => send(": ping\n\n"), PING_MS);
-      const expire = setTimeout(() => {
+      const close = () => {
         stop();
         controller.close();
-      }, LIFETIME_MS);
+      };
+      const expire = setTimeout(close, LIFETIME_MS);
+      const forget = trackConnection(close);
 
       stop = () => {
         unsubscribe();
+        forget();
         clearInterval(ping);
         clearTimeout(expire);
       };

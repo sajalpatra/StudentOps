@@ -15,6 +15,8 @@ function createPrismaClient() {
 
   const adapter = new PrismaPg({
     connectionString,
+    // The default is to wait for ever if the database does not answer.
+    connectionTimeoutMillis: 5_000,
   });
 
   return new PrismaClient({ adapter });
