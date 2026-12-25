@@ -59,6 +59,7 @@ features are added in phases 5 to 7, when those features are built.
 | 19 | 6 | Teachers share a code; students join the course with it | A wrong, old or switched-off code does nothing | Yes | Done |
 | 20 | 8 | Confirm the email at sign-up; reset a forgotten password by email | A link works once and expires | Yes | Done; real sending needs a Brevo key |
 | 21 | 8 | GitHub runs every check on each push, with a real database | A broken change shows a red cross on GitHub | No | Done |
+| 22 | 8 | Daily backups with a tested restore; strict security headers | A restore brings everything back; the browser reports no blocked script | No | Done |
 
 Steps 3 to 13 were checked on 24 December 2026 in the local app, with the demo data
 from `npm run db:seed`. What is left is step 15: deploy.

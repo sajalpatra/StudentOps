@@ -1,6 +1,7 @@
 
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
+import { headers } from "next/headers";
 import { InlineScript } from "@/components/ui/inline-script";
 import { MotionProvider } from "@/components/ui/motion";
 import "./globals.css";
@@ -39,11 +40,14 @@ export const viewport: Viewport = {
   themeColor: "#1d5c96",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Set by src/proxy.ts for this page view.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html
       lang="en"
@@ -51,7 +55,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full antialiased">
-        <InlineScript html={THEME_SCRIPT} />
+        <InlineScript html={THEME_SCRIPT} nonce={nonce} />
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

@@ -203,6 +203,35 @@ docker compose run --rm migrate npm run create-admin
   when that volume is first created.
 - The demo data script does not run here, by design.
 
+## Backups
+
+With Docker, the `backup` service saves the whole database, uploaded files included, into
+`backups/` once a day and keeps 14 days (`KEEP_DAYS` in `.env`). Each file is read back
+in full before it counts. `docker compose ps` shows the service as *unhealthy* if the
+newest backup is more than 26 hours old.
+
+**Copy `backups/` to another place every day.** On the same computer, a broken disk takes
+the backups with it. The files hold students' personal data, so keep them private.
+
+A backup right now:
+
+```powershell
+docker compose exec backup sh /scripts/backup.sh once
+```
+
+To put one back, stop the app first. This **replaces everything** in the database; the
+current data is saved as a new backup before that, and if anything fails, nothing changes.
+Leave out the file name to see the list.
+
+```powershell
+docker compose stop app
+docker compose run --rm backup sh /scripts/restore.sh studentops-20270101-203000.dump --replace-everything
+docker compose up -d
+```
+
+Practise this once before real students use the app. A hosted database such as Neon makes
+its own backups; this service is for the database in Docker.
+
 ## Architecture
 
 ```mermaid
@@ -255,6 +284,9 @@ A few rules the code relies on:
   placement drive with registered students, cannot be deleted.
 - Links sent by email work once, for 24 hours (confirming) or 1 hour (new password). The
   database keeps only a hash of them, and asking for one never shows who has an account.
+- Pages send a strict Content Security Policy (`src/lib/security-headers.ts`): only the
+  app's own scripts run, and nothing loads from other sites. A new outside service, such
+  as analytics, has to be allowed there.
 - Request bodies are limited while they are read (256 KB, or 5 MB for a file), so a
   huge request cannot fill the server's memory.
 - Unexpected errors are logged on the server; the browser gets a general message.

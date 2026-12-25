@@ -16,6 +16,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      # The very first start creates the database, which is slow on a small server.
+      start_period: 2m
 
   # Runs once: applies the migrations, then exits.
   migrate:
@@ -50,6 +52,31 @@ services:
     # This computer only. Put an HTTPS proxy in front before opening it to others.
     ports:
       - "127.0.0.1:3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # One backup a day in ./backups, kept for KEEP_DAYS. That is still the same
+  # computer: copy them somewhere else too. See "Backups" in README.md.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    init: true
+    command: ["sh", "/scripts/backup.sh", "daily"]
+    environment:
+      PGHOST: db
+      PGUSER: studentops
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: studentops
+      KEEP_DAYS: ${KEEP_DAYS:-14}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD", "sh", "/scripts/backup.sh", "check"]
+      interval: 5m
+      timeout: 10s
+      start_period: 5m
     depends_on:
       migrate:
         condition: service_completed_successfully

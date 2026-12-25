@@ -93,6 +93,8 @@ jobs:
       - run: docker compose up --build --detach --wait --wait-timeout 120 app
       - run: docker compose run --rm --no-deps migrate npm run create-admin
       - run: curl --fail --silent --show-error http://localhost:3000/api/health
+      - name: A backup can be put back
+        run: docker compose run --rm --no-deps -e ALLOW_BACKUP_TEST=yes backup sh /scripts/test-backup.sh
       - name: Show what the containers said
         if: failure()
         run: docker compose logs
