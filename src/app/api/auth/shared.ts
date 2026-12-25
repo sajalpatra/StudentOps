@@ -28,6 +28,9 @@ export const newPasswordSchema = passwordSchema.min(
   "Use at least 8 characters.",
 );
 
+/** The secret part of a link sent by email. */
+export const tokenSchema = z.string().min(1, "The link is incomplete.").max(200);
+
 export function tooManyRequests(retryAfterSeconds: number) {
   const minutes = Math.ceil(retryAfterSeconds / 60);
   const wait = minutes === 1 ? "1 minute" : `${minutes} minutes`;

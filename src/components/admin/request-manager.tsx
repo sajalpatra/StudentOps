@@ -22,6 +22,7 @@ type Request = {
   email: string;
   role: Role;
   createdAt: string;
+  emailVerifiedAt: string | null;
   teacher: { employeeId: string; department: string } | null;
 };
 
@@ -55,7 +56,9 @@ export default function RequestManager() {
     });
     setNotice(
       action === "approve"
-        ? `${request.name} can now sign in.`
+        ? request.emailVerifiedAt
+          ? `${request.name} can now sign in.`
+          : `${request.name} is approved, and can sign in after confirming their email.`
         : `The request from ${request.name} was rejected.`,
     );
     reload();
@@ -98,7 +101,14 @@ export default function RequestManager() {
               columns={[
                 {
                   header: "Name",
-                  cell: (row) => <Person name={row.name} email={row.email} />,
+                  cell: (row) => (
+                    <>
+                      <Person name={row.name} email={row.email} />
+                      {!row.emailVerifiedAt && (
+                        <Badge tone="amber">Email not confirmed</Badge>
+                      )}
+                    </>
+                  ),
                 },
                 {
                   header: "Account",

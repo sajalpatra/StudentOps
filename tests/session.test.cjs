@@ -165,8 +165,8 @@ test("public registration never creates an admin", async () => {
 
   const response = await send({ isActive: false, pendingApproval: true });
   assert.equal(response.status, 201);
-  assert.equal(response.body.user.role, "STUDENT");
-  assert.equal(response.body.user.password, undefined);
+  // No session yet: the email has to be confirmed first.
+  assert.deepEqual(response.body, { verify: true, sent: true });
 
   const saved = db.user.find((user) => user.email === "new@example.test");
   assert.equal(saved.role, "STUDENT");

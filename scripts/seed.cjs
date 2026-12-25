@@ -105,7 +105,14 @@ async function ensureUser(prisma, { email, name, role, password, profile }) {
   const user =
     existing ??
     (await prisma.user.create({
-      data: { email, name, role, password, ...profile },
+      data: {
+        email,
+        name,
+        role,
+        password,
+        emailVerifiedAt: new Date(),
+        ...profile,
+      },
       select: {
         id: true,
         role: true,

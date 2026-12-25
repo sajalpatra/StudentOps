@@ -64,7 +64,7 @@ function addOfficer() {
   });
 }
 
-test("a teacher cannot sign in until an admin approves", async () => {
+test("a teacher signs in only when approved and the email is confirmed", async () => {
   const email = "new.teacher@example.test";
   const made = await account("TEACHER", email, { employeeId: "t9", department: "CSE" });
   assert.equal(made.status, 201);
@@ -78,6 +78,11 @@ test("a teacher cannot sign in until an admin approves", async () => {
   assert.equal((await call(requests.GET)).body.requests.length, 1);
 
   assert.equal((await review(userBy(email).id, "approve")).status, 200);
+  const unconfirmed = await signInWith(email, "a-long-password", "TEACHER");
+  assert.equal(unconfirmed.status, 403);
+  assert.ok(unconfirmed.body.details.unverified);
+
+  userBy(email).emailVerifiedAt = new Date();
   assert.equal((await signInWith(email, "a-long-password", "TEACHER")).status, 200);
 });
 

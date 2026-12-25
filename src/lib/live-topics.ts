@@ -25,13 +25,13 @@ type Rules = [path: RegExp, topics: Topics][];
 
 // The first match wins, so the more specific path comes first.
 const SAVES: Rules = [
-  [/^\/api\/auth\/register$/, ["signups"]],
+  [/^\/api\/auth\/(register|verify)$/, ["signups"]],
   [/^\/api\/auth\//, []],
   [/^\/api\/admin\/\w+\/[^/]+\/password$/, []],
   [/^\/api\/admin\/(departments|batches)\b/, ["academics"]],
   [/^\/api\/admin\/students\b/, ["students"]],
   [/^\/api\/admin\/(teachers|officers|requests)\b/, ["staff"]],
-  [/^\/api\/admin\/subjects\b/, ["subjects"]],
+  [/^\/api\/(admin|teacher|student)\/subjects\b/, ["subjects"]],
   [/^\/api\/(admin|teacher)\/notices\b/, ["notices"]],
   [/^\/api\/(admin|student)\/placements\b/, ["placements"]],
   [/^\/api\/(teacher|student)\/assignments\b/, ["assignments"]],

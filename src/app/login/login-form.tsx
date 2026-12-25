@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { submitAuth } from "./submit-auth";
@@ -81,13 +82,30 @@ export default function LoginForm() {
         error={fieldErrors.password?.[0]}
       />
 
-      <Checkbox
-        label="Show password"
-        checked={showPassword}
-        onChange={(event) => setShowPassword(event.target.checked)}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Checkbox
+          label="Show password"
+          checked={showPassword}
+          onChange={(event) => setShowPassword(event.target.checked)}
+        />
+        <Link
+          href="/forgot-password"
+          className="text-sm font-semibold text-brand-700 hover:text-brand-800"
+        >
+          Forgot password?
+        </Link>
+      </div>
 
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && (
+        <Alert tone="error">
+          {error}{" "}
+          {fieldErrors.unverified && (
+            <Link href="/verify-email" className="font-semibold underline">
+              Send it again
+            </Link>
+          )}
+        </Alert>
+      )}
 
       <Button type="submit" loading={loading} className="w-full">
         {loading ? "Signing in..." : "Sign in"}

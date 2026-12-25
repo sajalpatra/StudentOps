@@ -4,7 +4,7 @@
 import type { FieldErrors } from "@/lib/api";
 
 export type AuthResult =
-  | { ok: true }
+  | { ok: true; data: Record<string, unknown> }
   | { ok: false; message: string; fieldErrors: FieldErrors };
 
 export async function submitAuth(
@@ -19,9 +19,9 @@ export async function submitAuth(
       body: JSON.stringify(body),
     });
 
-    if (response.ok) return { ok: true };
-
     const data = await response.json().catch(() => null);
+
+    if (response.ok) return { ok: true, data: data ?? {} };
 
     return {
       ok: false,

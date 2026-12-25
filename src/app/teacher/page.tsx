@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PasswordForm from "@/components/password-form";
+import JoinCode from "@/components/teacher/join-code";
 import { NoProfile, NoSubjects } from "@/components/teacher/no-access";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -36,6 +37,7 @@ export default async function TeacherPage() {
         code: true,
         name: true,
         credits: true,
+        joinCode: true,
         _count: {
           select: {
             enrollments: { where: { student: { user: { isActive: true } } } },
@@ -111,6 +113,11 @@ export default async function TeacherPage() {
                       </Link>
                     ))}
                   </div>
+                  <JoinCode
+                    subjectId={subject.id}
+                    subjectName={subject.name}
+                    joinCode={subject.joinCode}
+                  />
                 </li>
               ))}
             </ul>

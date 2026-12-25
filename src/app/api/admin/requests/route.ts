@@ -19,6 +19,7 @@ export const GET = route(async () => {
         email: true,
         role: true,
         createdAt: true,
+        emailVerifiedAt: true,
         teacher: { select: { employeeId: true, department: true } },
       },
       orderBy: { createdAt: "asc" },

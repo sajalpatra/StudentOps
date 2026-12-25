@@ -79,7 +79,7 @@ export async function GET(request: Request) {
     }
 
     // Not connected yet. A matching email is not enough on its own, because
-    // sign-up does not verify email addresses: the password is asked for once.
+    // older accounts never confirmed theirs: the password is asked for once.
     const sameEmail = await prisma.user.findUnique({
       where: { email: identity.email },
       select: { id: true },

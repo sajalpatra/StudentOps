@@ -22,6 +22,7 @@ function addUser(id, role) {
     name: id,
     role,
     password: HASH,
+    emailVerifiedAt: new Date(),
   });
 }
 

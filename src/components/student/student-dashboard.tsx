@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { Alert } from "@/components/ui/alert";
 import { buttonClasses } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Stagger } from "@/components/ui/motion";
@@ -10,6 +12,7 @@ import { ATTENDANCE_TARGET } from "@/lib/attendance";
 import { useApi } from "@/lib/client-api";
 import { formatDate } from "@/lib/dates";
 import AttendanceOverview from "./attendance-overview";
+import JoinCourse from "./join-course";
 import SubjectList from "./subject-list";
 import type { DashboardData } from "./types";
 import UpcomingList from "./upcoming-list";
@@ -18,6 +21,7 @@ export default function StudentDashboard() {
   const { data, error, loading, reload } = useApi<DashboardData>(
     "/api/student/dashboard",
   );
+  const [joined, setJoined] = useState("");
 
   if (error && !data) return <ErrorState message={error} onRetry={reload} />;
   if (loading && !data) return <Spinner label="Loading your overview..." />;
@@ -31,7 +35,21 @@ export default function StudentDashboard() {
       <PageHeader
         title={`Welcome back, ${data.name.split(/\s+/)[0]}`}
         description={`${student.department} · Batch ${student.batch} · Semester ${student.semester} · Roll ${student.rollNumber}`}
+        actions={
+          <JoinCourse
+            onJoined={(courseName) => {
+              setJoined(courseName);
+              reload();
+            }}
+          />
+        }
       />
+
+      {joined && (
+        <Alert tone="success" onDismiss={() => setJoined("")}>
+          You joined {joined}.
+        </Alert>
+      )}
 
       <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

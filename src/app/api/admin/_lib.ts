@@ -5,6 +5,7 @@ import { hash } from "bcryptjs";
 import { z } from "zod";
 import { BCRYPT_ROUNDS, newPasswordSchema } from "@/app/api/auth/shared";
 import { holdBatch, holdDepartment } from "@/lib/academics";
+import { cancelResetLink } from "@/lib/account-links";
 import { ApiError } from "@/lib/api";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
@@ -54,6 +55,7 @@ export async function setTemporaryPassword(
     select: { id: true },
   });
 
+  await cancelResetLink(account.id);
   // Someone who forgot their password may have locked their own login.
   resetRateLimit(`login:email:${account.email}`);
   logger.info("Password reset by an admin", { userId: account.id });

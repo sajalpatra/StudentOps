@@ -30,7 +30,14 @@ export async function buildDigests(): Promise<Digest[]> {
 
   const [students, assignments, placements] = await Promise.all([
     prisma.student.findMany({
-      where: { user: { isActive: true, emailAlerts: true } },
+      where: {
+        // Never write to an address that nobody has confirmed.
+        user: {
+          isActive: true,
+          emailAlerts: true,
+          emailVerifiedAt: { not: null },
+        },
+      },
       select: {
         id: true,
         department: true,

@@ -13,7 +13,7 @@ export default function SubjectList({
       {subjects.length === 0 ? (
         <EmptyState
           title="No subjects yet"
-          message="Your enrolled subjects will appear here."
+          message="Join a course with the code from your teacher."
         />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

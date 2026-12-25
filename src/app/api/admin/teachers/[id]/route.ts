@@ -41,6 +41,10 @@ export const PATCH = route<{ id: string }>(async (request, context) => {
 
   await prisma.$transaction(async (tx) => {
     if (newDepartment) await assertDepartment(tx, newDepartment);
+    if (email && email !== teacher.user.email) {
+      // Links already sent went to the old address.
+      await tx.accountToken.deleteMany({ where: { userId: teacher.userId } });
+    }
 
     await tx.teacher.update({
       where: { id },

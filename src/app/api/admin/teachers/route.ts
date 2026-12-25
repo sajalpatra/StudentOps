@@ -52,6 +52,8 @@ export const POST = route(async (request) => {
         email,
         password: passwordHash,
         role: "TEACHER",
+        // The admin vouches for the address.
+        emailVerifiedAt: new Date(),
         teacher: { create: { employeeId, department } },
       },
       select: { id: true },

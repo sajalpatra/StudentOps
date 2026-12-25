@@ -19,7 +19,9 @@ const RELATIONS = {
     attendance: ["attendanceRecord", "id", "studentId", true],
     submissions: ["assignmentSubmission", "id", "studentId", true],
     applications: ["placementApplication", "id", "studentId", true],
+    tasks: ["task", "id", "studentId", true],
   },
+  accountToken: { user: ["user", "userId", "id", false] },
   teacher: {
     user: ["user", "userId", "id", false],
     subjects: ["subject", "id", "teacherId", true],
@@ -69,9 +71,10 @@ const RELATIONS = {
 
 const UNIQUE = {
   user: [["email"], ["googleId"]],
+  accountToken: [["tokenHash"], ["userId", "purpose"]],
   student: [["userId"], ["rollNumber"]],
   teacher: [["userId"], ["employeeId"]],
-  subject: [["code"]],
+  subject: [["code"], ["joinCode"]],
   enrollment: [["studentId", "subjectId"]],
   attendanceSession: [["subjectId", "sessionDate", "period"]],
   attendanceRecord: [["sessionId", "studentId"]],
@@ -89,6 +92,7 @@ const DEFAULTS = {
     pendingApproval: false,
     emailAlerts: true,
     googleId: null,
+    emailVerifiedAt: null,
   },
   placementApplication: { registeredAt: null, result: null },
   attendanceSession: { period: 1, version: 0, createdById: null },
@@ -282,7 +286,16 @@ function change(model, row, data) {
   Object.assign(row, next);
 }
 
+// Only the cascades that the tests rely on.
+const CASCADES = {
+  user: ["student", "teacher", "accountToken"],
+};
+
 function remove(model, rows) {
+  const ids = rows.map((row) => row.id);
+  for (const child of CASCADES[model] ?? []) {
+    tables[child] = tables[child].filter((row) => !ids.includes(row.userId));
+  }
   tables[model] = tables[model].filter((row) => !rows.includes(row));
 }
 

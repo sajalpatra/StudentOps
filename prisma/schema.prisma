@@ -43,18 +43,20 @@ enum ApplicationStatus {
 }
 
 model User {
-  id              String   @id @default(cuid())
-  email           String   @unique
+  id              String    @id @default(cuid())
+  email           String    @unique
   password        String
   name            String
-  role            UserRole @default(STUDENT)
+  role            UserRole  @default(STUDENT)
   // Deactivate instead of delete, so academic records are kept.
-  isActive        Boolean  @default(true)
+  isActive        Boolean   @default(true)
   // A self-registered teacher or officer, inactive until an admin approves.
-  pendingApproval Boolean  @default(false)
-  emailAlerts     Boolean  @default(true)
+  pendingApproval Boolean   @default(false)
+  emailAlerts     Boolean   @default(true)
   // Google's permanent id for this person, once they have connected it.
-  googleId        String?  @unique
+  googleId        String?   @unique
+  // When the person proved that the email address is theirs.
+  emailVerifiedAt DateTime?
 
   student Student?
   teacher Teacher?
@@ -65,6 +67,7 @@ model User {
   notices           Notice[]
   placements        Placement[]
   emailLogs         EmailLog[]
+  accountTokens     AccountToken[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -116,6 +119,8 @@ model Subject {
   name      String
   credits   Int
   teacherId String?
+  // Students who know it can enroll themselves. Null means joining is off.
+  joinCode  String? @unique
 
   teacher Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
 
@@ -335,6 +340,27 @@ model PlacementApplication {
 
   @@unique([studentId, placementId])
   @@index([placementId])
+}
+
+enum TokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+// A link sent by email. It works once, and a newer one replaces it.
+model AccountToken {
+  id        String       @id @default(cuid())
+  userId    String
+  purpose   TokenPurpose
+  // SHA-256 of the token, so a copy of the database gives nobody a working link.
+  tokenHash String       @unique
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, purpose])
 }
 
 // One row per alert email, so nobody gets two on the same day.

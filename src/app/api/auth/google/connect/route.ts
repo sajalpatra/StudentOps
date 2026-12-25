@@ -40,6 +40,7 @@ export const POST = route(async (request) => {
       password: true,
       isActive: true,
       pendingApproval: true,
+      emailVerifiedAt: true,
     },
   });
 
@@ -58,7 +59,11 @@ export const POST = route(async (request) => {
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { googleId: identity.googleId },
+    data: {
+      googleId: identity.googleId,
+      // Google has already checked that this address is theirs.
+      emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+    },
     select: { id: true },
   });
   resetRateLimit(emailKey);

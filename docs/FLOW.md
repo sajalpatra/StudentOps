@@ -56,6 +56,8 @@ features are added in phases 5 to 7, when those features are built.
 | 16 | 6 | Students turn work in; teachers grade it or send it back | Only the student and the subject's teacher can open a submitted file | Yes | Done |
 | 17 | 8 | Choose the kind of account at sign-in; teachers and placement officers register and wait for approval | A waiting account cannot sign in; no admin sign-up | Yes | Done |
 | 18 | 7 | Placement workspace and drive registration | The officer sees only students who registered | Yes | Done |
+| 19 | 6 | Teachers share a code; students join the course with it | A wrong, old or switched-off code does nothing | Yes | Done |
+| 20 | 8 | Confirm the email at sign-up; reset a forgotten password by email | A link works once and expires | Yes | Done; real sending needs a Brevo key |
 
 Steps 3 to 13 were checked on 24 December 2026 in the local app, with the demo data
 from `npm run db:seed`. What is left is step 15: try Docker, then deploy.

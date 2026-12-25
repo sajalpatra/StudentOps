@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { submitAuth } from "@/app/login/submit-auth";
@@ -36,7 +37,11 @@ export default function RegisterForm() {
   const meta = useApi<Meta>("/api/meta");
 
   const [role, setRole] = useState<Role>("STUDENT");
-  const [sent, setSent] = useState(false);
+  const [created, setCreated] = useState<{
+    pending: boolean;
+    verify: boolean;
+    sent: boolean;
+  } | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -107,9 +112,13 @@ export default function RegisterForm() {
       return;
     }
 
-    // Only a student is signed in straight away.
-    if (!isStudent) {
-      setSent(true);
+    const { pending, verify, sent } = result.data;
+    if (pending || verify) {
+      setCreated({
+        pending: pending === true,
+        verify: verify === true,
+        sent: sent === true,
+      });
       return;
     }
 
@@ -117,12 +126,38 @@ export default function RegisterForm() {
     router.refresh();
   }
 
-  if (sent) {
+  if (created) {
     return (
-      <Alert tone="success">
-        Request sent. An admin has to approve your account before you can sign
-        in.
-      </Alert>
+      <div className="space-y-4" role="status">
+        {created.sent && (
+          <Alert tone="success">
+            We sent a link to {form.email.trim()}. Open it to confirm your email.
+            It works for 24 hours.
+          </Alert>
+        )}
+        {created.verify && !created.sent && (
+          <Alert tone="error">
+            Your account is saved, but the email could not be sent.
+          </Alert>
+        )}
+        {created.pending && (
+          <Alert tone="info">
+            An admin also has to approve your account before you can sign in.
+          </Alert>
+        )}
+        {created.verify && (
+          <p className="text-sm text-slate-500">
+            No email? Look in your spam folder, or{" "}
+            <Link
+              href="/verify-email"
+              className="font-semibold text-brand-700 hover:text-brand-800"
+            >
+              get a new link
+            </Link>
+            . Wrong address? Reload this page and register again.
+          </p>
+        )}
+      </div>
     );
   }
 

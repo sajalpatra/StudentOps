@@ -54,7 +54,13 @@ async function main() {
     }
 
     await prisma.user.create({
-      data: { email, name, role: "ADMIN", password: await hash(password, 12) },
+      data: {
+        email,
+        name,
+        role: "ADMIN",
+        password: await hash(password, 12),
+        emailVerifiedAt: new Date(),
+      },
       select: { id: true },
     });
   } finally {

@@ -4,6 +4,7 @@ import { compare, hash } from "bcryptjs";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { BCRYPT_ROUNDS, newPasswordSchema, tooManyRequests } from "../shared";
+import { cancelResetLink } from "@/lib/account-links";
 import { ApiError, parseBody, route } from "@/lib/api";
 import { createSessionToken, setSessionCookie } from "@/lib/auth";
 import { authorize } from "@/lib/guards";
@@ -59,6 +60,7 @@ export const PUT = route(async (request) => {
     select: { id: true },
   });
 
+  await cancelResetLink(user.id);
   resetRateLimit(attemptKey);
   logger.info("Password changed", { userId: user.id });
 

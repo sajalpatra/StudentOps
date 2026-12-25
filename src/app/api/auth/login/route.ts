@@ -2,6 +2,7 @@ import { compare } from "bcryptjs";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { emailSchema, passwordSchema, tooManyRequests } from "../shared";
+import { emailLinksReady } from "@/lib/account-links";
 import { ApiError, parseBody, route } from "@/lib/api";
 import { createSessionToken, setSessionCookie } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -51,6 +52,7 @@ export const POST = route(async (request) => {
       role: true,
       isActive: true,
       pendingApproval: true,
+      emailVerifiedAt: true,
     },
   });
 
@@ -72,6 +74,15 @@ export const POST = route(async (request) => {
     throw new ApiError(
       403,
       "This account has been deactivated. Please contact the college office.",
+    );
+  }
+
+  if (!user.emailVerifiedAt && emailLinksReady()) {
+    // "unverified" makes the form offer to send the link again.
+    throw new ApiError(
+      403,
+      "Confirm your email first: open the link we sent you.",
+      { unverified: ["yes"] },
     );
   }
 
