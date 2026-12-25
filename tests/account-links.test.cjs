@@ -18,6 +18,7 @@ const reset = load("app/api/auth/reset-password/route");
 const changePassword = load("app/api/auth/password/route");
 const teacherEdit = load("app/api/admin/teachers/[id]/route");
 const { buildDigests } = load("lib/alerts");
+const { startOfToday } = load("lib/dates");
 const { getCurrentUser } = load("lib/auth");
 const { resetRateLimit } = load("lib/rate-limit");
 
@@ -293,7 +294,8 @@ test("alert emails go only to confirmed addresses", async () => {
   insert("assignment", {
     subjectId: "s1",
     title: "Soon",
-    dueDate: new Date(new Date().toISOString().slice(0, 10)),
+    // Today in India, which for part of the night is not today in UTC.
+    dueDate: startOfToday(),
   });
   const names = async () => (await buildDigests()).map((digest) => digest.name);
   assert.ok((await names()).includes("asha"));
